@@ -128,6 +128,21 @@ def aggregate(prov: Path, steps: list[int], n_tokens: int) -> np.ndarray:
     return score
 
 
+def index_by_prompt(files: set[Path]) -> dict[tuple[int, ...], list[Path]]:
+    """Map each attention file to the prompt it scored.
+
+    Rounds are paired with files by content, not by name: the number leading a
+    file name is vLLM's request counter, which restarts at 0 in every engine,
+    and the random suffix after it is never returned to the caller.
+    """
+    index: dict[tuple[int, ...], list[Path]] = {}
+    for f in files:
+        with safe_open(str(f), "numpy") as g:
+            key = tuple(g.get_tensor("prompt_token_ids").tolist())
+        index.setdefault(key, []).append(f)
+    return index
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -165,6 +180,9 @@ def main(argv=None) -> int:
         kv_connector_extra_config={"workflow_id": wf, "top_pct": args.top_pct,
                                    "out_dir": str(args.prov_dir)})
 
+    # Files already here belong to earlier runs. Only the ones this run writes
+    # are paired with its rounds below, so --prov-dir can be reused.
+    preexisting = set(args.prov_dir.glob("*/*.safetensors"))
     captured: list[dict] = []
     with Flowcept("vllm", workflow_id=wf, workflow_name="attn_analytics"):
         llm = LLM(model=args.model, kv_transfer_config=kv,
@@ -203,10 +221,16 @@ def main(argv=None) -> int:
                      use_tqdm=False)
         del llm
 
-    files = sorted(args.prov_dir.glob("*/*.safetensors"),
-                   key=lambda f: int(f.name.split("-")[0]))
+    by_prompt = index_by_prompt(
+        set(args.prov_dir.glob("*/*.safetensors")) - preexisting)
     rows_out = []
-    for c, prov in zip(captured, files):
+    for c in captured:
+        hits = by_prompt.get(tuple(c["ids"]), [])
+        if len(hits) != 1:
+            sys.exit(f"error: round {c['row']['round_no']}: expected 1 attention "
+                     f"file for its prompt in {args.prov_dir}, found {len(hits)}"
+                     + (" (one per KV cache group?)" if hits else ""))
+        prov = hits[0]
         items = segment_steps(c["out_ids"], tok)
         for si, (label, steps) in enumerate(items):
             sc = aggregate(prov, steps, len(c["ids"]))
