@@ -1,0 +1,386 @@
+[
+  {
+    "_id": "6b24beeef5a2cf678c87b1fd",
+    "task_id": "chatcmpl-9c08017decbdcec6-878e5ed3:g3",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-85f7be27ad4c",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 05:04:00.258000",
+    "ended_at": "2026-12-18 05:04:46.391000",
+    "used": {
+      "request_id": "chatcmpl-9c08017decbdcec6-878e5ed3",
+      "num_prompt_tokens": 1056,
+      "num_decode_tokens": 1065
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8068128-n4-w1/services/x3001c0s37b1n0/clio-vllm/evidence/vllm-attn-85f7be27ad4c/chatcmpl-9c08017decbdcec6-878e5ed3_g3.safetensors",
+      "format": "safetensors",
+      "bytes": 1841176,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            1056
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            1056
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            1056
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            1065,
+            107
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            1065,
+            107
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            1065,
+            107
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            1065,
+            107
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            1065,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            3,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "d55167f81e83c53500d953d0d1169c451e6fbf7887c3ad1bc056211a1f859308",
+      "kv_cache_group_id": 3,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "42be1d5d-92da-4101-a417-4e37d3195088",
+    "node_name": "x3001c0s37b1n0",
+    "login_name": "jcernuda",
+    "hostname": "x3001c0s37b1n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 05:04:46.402000"
+  },
+  {
+    "_id": "6b24bf06f5a2cf678c87b219",
+    "task_id": "chatcmpl-9fe15cf31d13039b-b79332fc:g3",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-85f7be27ad4c",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 05:04:49.400000",
+    "ended_at": "2026-12-18 05:05:10.935000",
+    "used": {
+      "request_id": "chatcmpl-9fe15cf31d13039b-b79332fc",
+      "num_prompt_tokens": 1456,
+      "num_decode_tokens": 1383
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8068128-n4-w1/services/x3001c0s37b1n0/clio-vllm/evidence/vllm-attn-85f7be27ad4c/chatcmpl-9fe15cf31d13039b-b79332fc_g3.safetensors",
+      "format": "safetensors",
+      "bytes": 3276816,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            1456
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            1456
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            1456
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            1383,
+            147
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            1383,
+            147
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            1383,
+            147
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            1383,
+            147
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            1383,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            5,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "2a80a1e2a1a296dac259e305f5f6766fa5686e920b1cc482b2ea341d0695291e",
+      "kv_cache_group_id": 3,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "42be1d5d-92da-4101-a417-4e37d3195088",
+    "node_name": "x3001c0s37b1n0",
+    "login_name": "jcernuda",
+    "hostname": "x3001c0s37b1n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 05:05:10.955000"
+  },
+  {
+    "_id": "6b24bf2df5a2cf678c87b235",
+    "task_id": "chatcmpl-b65ce77b6038fdd3-abd45b96:g3",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-85f7be27ad4c",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 05:05:13.817000",
+    "ended_at": "2026-12-18 05:05:49.755000",
+    "used": {
+      "request_id": "chatcmpl-b65ce77b6038fdd3-abd45b96",
+      "num_prompt_tokens": 2235,
+      "num_decode_tokens": 2350
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8068128-n4-w1/services/x3001c0s37b1n0/clio-vllm/evidence/vllm-attn-85f7be27ad4c/chatcmpl-b65ce77b6038fdd3-abd45b96_g3.safetensors",
+      "format": "safetensors",
+      "bytes": 8497240,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            2235
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            2235
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            2235
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            2350,
+            225
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            2350,
+            225
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            2350,
+            225
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            2350,
+            225
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            2350,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            7,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "8bbe7ef5270bb6e501f14b9c2bc865181c3b93c4758f778dfd9226bbc00122c4",
+      "kv_cache_group_id": 3,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "42be1d5d-92da-4101-a417-4e37d3195088",
+    "node_name": "x3001c0s37b1n0",
+    "login_name": "jcernuda",
+    "hostname": "x3001c0s37b1n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 05:05:49.770000"
+  },
+  {
+    "_id": "6b24bf83f5a2cf678c87b251",
+    "task_id": "chatcmpl-b98c7167c99b29ee-982c89e9:g3",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-85f7be27ad4c",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 05:05:52.514000",
+    "ended_at": "2026-12-18 05:07:15.514000",
+    "used": {
+      "request_id": "chatcmpl-b98c7167c99b29ee-982c89e9",
+      "num_prompt_tokens": 3236,
+      "num_decode_tokens": 5049
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8068128-n4-w1/services/x3001c0s37b1n0/clio-vllm/evidence/vllm-attn-85f7be27ad4c/chatcmpl-b98c7167c99b29ee-982c89e9_g3.safetensors",
+      "format": "safetensors",
+      "bytes": 26314880,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            3236
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            3236
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            3236
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            5049,
+            325
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            5049,
+            325
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            5049,
+            325
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            5049,
+            325
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            5049,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            9,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "18a04cc77002cca3dea47661220b617a9702400bffdb848325b12f10dac2cc66",
+      "kv_cache_group_id": 3,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "42be1d5d-92da-4101-a417-4e37d3195088",
+    "node_name": "x3001c0s37b1n0",
+    "login_name": "jcernuda",
+    "hostname": "x3001c0s37b1n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 05:07:15.530000"
+  }
+]

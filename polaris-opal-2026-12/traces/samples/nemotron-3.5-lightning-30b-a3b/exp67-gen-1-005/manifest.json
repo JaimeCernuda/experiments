@@ -1,0 +1,39 @@
+{
+  "schema": "opal.provenance.bundle.v1",
+  "chain_id": "exp67-gen-1-005",
+  "phase": "phase1",
+  "model_id": "nemotron-3.5-lightning-30b-a3b",
+  "model_repo": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+  "condition": "D",
+  "arm": "clean",
+  "tampered_char_range": null,
+  "session_id": "sess_ddc991376f6d",
+  "rounds": 4,
+  "connector_settings": {
+    "top_pct": "10",
+    "variant": "native-cuda-attention",
+    "tensor_parallel_size": "2",
+    "dtype": "bfloat16",
+    "declare_ranges": true
+  },
+  "repo_commits": {
+    "clio-agent": {
+      "commit": "d08381f61e9abacb458a0f11da142c66e9fe564f",
+      "branch": "local/opal-bench-2026-12",
+      "dirty": "false"
+    },
+    "vllm-attn-connector": {
+      "commit": "d911c38e5316613294f43f200cf31fd022e790e9",
+      "branch": "local/opal-bench-2026-12",
+      "dirty": "true"
+    },
+    "experiments": {
+      "commit": "b4b9ca9e0ef7e26938d64147f2887a789191aa74",
+      "branch": "local/opal-bench-2026-12",
+      "dirty": "false"
+    }
+  },
+  "capture_check_all_single": true,
+  "created_at": "2026-12-18T05:25:00.751681Z"
+}
