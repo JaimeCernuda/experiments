@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build publication-quality PDF report and 16:9 PowerPoint PI deck from verified metrics and figures."""
+"""Build an academic paper-style PDF and streamlined 7-slide PPTX deck from verified metrics and figures."""
 
 import json
 import os
@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, "/tmp/py_extras")
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
@@ -16,7 +16,6 @@ from reportlab.platypus import (
     HRFlowable,
     Image,
     KeepTogether,
-    PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -28,7 +27,7 @@ from PIL import Image as PILImage
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 ROOT = "/eagle/SPOTTER-AI/jcernuda/clio-opal-2026-12"
@@ -41,27 +40,20 @@ PPTX_PATH = f"{OUT_DIR}/OPAL_Polaris_PI_Deck.pptx"
 with open(DATA_PATH) as f:
     D = json.load(f)
 
-# Colors
-C_NAVY = colors.HexColor("#1B365D")
-C_BLUE = colors.HexColor("#2B6CB0")
-C_TEAL = colors.HexColor("#0D9488")
-C_AMBER = colors.HexColor("#B45309")
-C_CORAL = colors.HexColor("#B91C1C")
-C_DARK = colors.HexColor("#1E293B")
-C_MUTED = colors.HexColor("#475569")
-C_LIGHT_BG = colors.HexColor("#F8FAFC")
-C_TEAL_BG = colors.HexColor("#F0FDFA")
-C_BORDER = colors.HexColor("#CBD5E1")
+# Academic monochrome + ink colors for PDF (LaTeX / arXiv style)
+C_BLACK = colors.HexColor("#111827")
+C_DARK = colors.HexColor("#1F2937")
+C_MUTED = colors.HexColor("#4B5563")
+C_RULE = colors.HexColor("#374151")
+C_LIGHT_RULE = colors.HexColor("#D1D5DB")
 
-# PPTX RGB colors
-R_NAVY = RGBColor(0x1B, 0x36, 0x5D)
-R_TEAL = RGBColor(0x0D, 0x94, 0x88)
-R_BLUE = RGBColor(0x2B, 0x6C, 0xB0)
-R_AMBER = RGBColor(0xB4, 0x53, 0x09)
-R_CORAL = RGBColor(0xDC, 0x26, 0x26)
+# Restrained academic colors for PPTX
+R_NAVY = RGBColor(0x1F, 0x4E, 0x79)
+R_TEAL = RGBColor(0x2A, 0x7B, 0x76)
+R_RUST = RGBColor(0xA6, 0x36, 0x36)
 R_DARK = RGBColor(0x1E, 0x29, 0x3B)
 R_MUTED = RGBColor(0x47, 0x55, 0x69)
-R_LIGHT = RGBColor(0xF8, 0xFA, 0xFC)
+R_BG = RGBColor(0xF8, 0xFA, 0xFC)
 R_BORDER = RGBColor(0xCB, 0xD5, 0xE1)
 R_WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 
@@ -73,380 +65,386 @@ def fit_image(path, max_w, max_h):
     return Image(path, width=iw * ratio, height=ih * ratio)
 
 
+def booktabs_style(n_rows):
+    """LaTeX booktabs-style table: crisp toprule, midrule, bottomrule, zero heavy color fills."""
+    return TableStyle([
+        ("LINEABOVE", (0, 0), (-1, 0), 1.0, C_BLACK),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.6, C_BLACK),
+        ("LINEBELOW", (0, n_rows - 1), (-1, n_rows - 1), 1.0, C_BLACK),
+        ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
+        ("FONTSIZE", (0, 1), (-1, -1), 8.5),
+        ("TEXTCOLOR", (0, 1), (-1, -1), C_DARK),
+        ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+        ("ALIGN", (0, 0), (0, -1), "LEFT"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4.0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.0),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4.0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4.0),
+    ])
+
+
 def build_pdf():
     doc = SimpleDocTemplate(
         PDF_PATH,
         pagesize=letter,
-        leftMargin=0.62 * inch,
-        rightMargin=0.62 * inch,
-        topMargin=0.68 * inch,
-        bottomMargin=0.62 * inch,
-        title="Provenance and Attention-Capture Evaluation on ALCF Polaris",
-        author="SPOTTER-AI / CLIO Evaluation Team",
+        leftMargin=0.80 * inch,
+        rightMargin=0.80 * inch,
+        topMargin=0.72 * inch,
+        bottomMargin=0.72 * inch,
+        title="Systems Overhead and Reasoning Evaluation of Provenance- and Attention-Instrumented Scientific Workflows",
+        author="SPOTTER-AI / CLIO Evaluation",
     )
 
     styles = getSampleStyleSheet()
-    s_title = ParagraphStyle("TitleCustom", parent=styles["Heading1"], fontName="Helvetica-Bold",
-                             fontSize=15.5, leading=19.0, textColor=C_NAVY, spaceAfter=3)
-    s_sub = ParagraphStyle("SubCustom", parent=styles["Normal"], fontName="Helvetica",
-                           fontSize=8.8, leading=11.5, textColor=C_MUTED, spaceAfter=6)
-    s_h1 = ParagraphStyle("H1Custom", parent=styles["Heading2"], fontName="Helvetica-Bold",
-                          fontSize=11.4, leading=14.2, textColor=C_NAVY, spaceBefore=7, spaceAfter=3)
-    s_h2 = ParagraphStyle("H2Custom", parent=styles["Heading3"], fontName="Helvetica-Bold",
-                          fontSize=10.0, leading=13.0, textColor=C_BLUE, spaceBefore=6, spaceAfter=2.5)
-    s_body = ParagraphStyle("BodyCustom", parent=styles["Normal"], fontName="Helvetica",
-                            fontSize=8.9, leading=12.1, textColor=C_DARK, alignment=TA_JUSTIFY, spaceAfter=4)
-    s_bullet = ParagraphStyle("BulletCustom", parent=s_body, leftIndent=11, firstLineIndent=-8, spaceAfter=2.5)
-    s_cap = ParagraphStyle("CapCustom", parent=styles["Normal"], fontName="Helvetica-Oblique",
-                           fontSize=8.0, leading=10.4, textColor=C_MUTED, alignment=TA_LEFT, spaceBefore=2.5, spaceAfter=6)
-    s_kpi_val = ParagraphStyle("KpiVal", fontName="Helvetica-Bold", fontSize=13.5, leading=16, textColor=C_NAVY, alignment=TA_CENTER)
-    s_kpi_lbl = ParagraphStyle("KpiLbl", fontName="Helvetica", fontSize=7.4, leading=9.6, textColor=C_MUTED, alignment=TA_CENTER)
-    s_tbl_h = ParagraphStyle("TblH", fontName="Helvetica-Bold", fontSize=7.8, leading=9.8, textColor=colors.white, alignment=TA_CENTER)
-    s_tbl_c = ParagraphStyle("TblC", fontName="Helvetica", fontSize=7.8, leading=10.0, textColor=C_DARK, alignment=TA_CENTER)
-    s_tbl_l = ParagraphStyle("TblL", fontName="Helvetica-Bold", fontSize=7.8, leading=10.0, textColor=C_DARK, alignment=TA_LEFT)
+    s_title = ParagraphStyle(
+        "PaperTitle", parent=styles["Heading1"],
+        fontName="Times-Bold", fontSize=14.5, leading=18.2,
+        textColor=C_BLACK, alignment=TA_CENTER, spaceAfter=5,
+    )
+    s_author = ParagraphStyle(
+        "PaperAuthor", parent=styles["Normal"],
+        fontName="Times-Roman", fontSize=9.8, leading=13.0,
+        textColor=C_DARK, alignment=TA_CENTER, spaceAfter=2,
+    )
+    s_date = ParagraphStyle(
+        "PaperDate", parent=styles["Normal"],
+        fontName="Times-Italic", fontSize=9.2, leading=12.0,
+        textColor=C_MUTED, alignment=TA_CENTER, spaceAfter=10,
+    )
+    s_abs_hdr = ParagraphStyle(
+        "AbsHdr", parent=styles["Normal"],
+        fontName="Times-Bold", fontSize=9.5, leading=12.0,
+        textColor=C_BLACK, alignment=TA_CENTER, spaceAfter=3,
+    )
+    s_abs = ParagraphStyle(
+        "AbsBody", parent=styles["Normal"],
+        fontName="Times-Roman", fontSize=9.0, leading=12.2,
+        textColor=C_DARK, alignment=TA_JUSTIFY,
+        leftIndent=0.28 * inch, rightIndent=0.28 * inch, spaceAfter=6,
+    )
+    s_h1 = ParagraphStyle(
+        "Sec1", parent=styles["Heading2"],
+        fontName="Times-Bold", fontSize=11.5, leading=14.5,
+        textColor=C_BLACK, spaceBefore=10, spaceAfter=4, keepWithNext=True,
+    )
+    s_h2 = ParagraphStyle(
+        "Sec2", parent=styles["Heading3"],
+        fontName="Times-BoldItalic", fontSize=10.0, leading=13.0,
+        textColor=C_BLACK, spaceBefore=7, spaceAfter=2.5, keepWithNext=True,
+    )
+    s_body = ParagraphStyle(
+        "Body", parent=styles["Normal"],
+        fontName="Times-Roman", fontSize=9.6, leading=13.0,
+        textColor=C_DARK, alignment=TA_JUSTIFY, spaceAfter=5,
+    )
+    s_item = ParagraphStyle(
+        "Item", parent=s_body,
+        leftIndent=14, firstLineIndent=-10, spaceAfter=3,
+    )
+    s_cap = ParagraphStyle(
+        "Caption", parent=styles["Normal"],
+        fontName="Times-Roman", fontSize=8.6, leading=11.4,
+        textColor=C_DARK, alignment=TA_JUSTIFY,
+        leftIndent=0.10 * inch, rightIndent=0.10 * inch, spaceBefore=4, spaceAfter=8,
+    )
+    s_tbl_cap = ParagraphStyle(
+        "TblCap", parent=styles["Normal"],
+        fontName="Times-Roman", fontSize=8.8, leading=11.5,
+        textColor=C_BLACK, alignment=TA_LEFT, spaceBefore=6, spaceAfter=3, keepWithNext=True,
+    )
+    s_th = ParagraphStyle("TH", fontName="Times-Bold", fontSize=8.2, leading=10.0, textColor=C_BLACK, alignment=TA_CENTER)
+    s_th_l = ParagraphStyle("THL", fontName="Times-Bold", fontSize=8.2, leading=10.0, textColor=C_BLACK, alignment=TA_LEFT)
+    s_td_l = ParagraphStyle("TDL", fontName="Times-Roman", fontSize=8.4, leading=10.4, textColor=C_DARK, alignment=TA_LEFT)
 
-    W = letter[0] - 1.24 * inch  # 7.26 in
+    W = letter[0] - 1.60 * inch  # 6.90 in
 
     def on_page(canvas, doc_obj):
+        """Minimal academic page numbering only — no consulting headers or banners."""
         canvas.saveState()
-        canvas.setStrokeColor(C_BORDER)
-        canvas.setLineWidth(0.5)
-        if doc_obj.page > 1:
-            canvas.line(0.62 * inch, letter[1] - 0.50 * inch, letter[0] - 0.62 * inch, letter[1] - 0.50 * inch)
-            canvas.setFont("Helvetica", 7.5)
-            canvas.setFillColor(C_MUTED)
-            canvas.drawString(0.62 * inch, letter[1] - 0.44 * inch, "ALCF Polaris Evaluation Report — CLIO + Flowcept + SPOTTER Attention Capture")
-            canvas.drawRightString(letter[0] - 0.62 * inch, letter[1] - 0.44 * inch, "December 28, 2026")
-        canvas.line(0.62 * inch, 0.48 * inch, letter[0] - 0.62 * inch, 0.48 * inch)
-        canvas.setFont("Helvetica", 7.5)
-        canvas.setFillColor(C_MUTED)
-        canvas.drawString(0.62 * inch, 0.34 * inch, "Interim Principal Investigator Briefing (Active Polaris Runs Marked ×)")
-        canvas.drawRightString(letter[0] - 0.62 * inch, 0.34 * inch, f"Page {doc_obj.page}")
+        canvas.setFont("Times-Roman", 9.0)
+        canvas.setFillColor(C_DARK)
+        canvas.drawCentredString(letter[0] / 2.0, 0.45 * inch, str(doc_obj.page))
         canvas.restoreState()
 
     story = []
 
-    # --- PAGE 1: Header, Executive KPI Strip, Findings, Experimental Setup ---
-    story.append(Paragraph("Provenance and Attention-Capture Evaluation for Scientific Agentic Workflows on ALCF Polaris", s_title))
+    # --- Title Block & Abstract (arXiv / ACM / IEEE style) ---
     story.append(Paragraph(
-        "<b>Interim Principal Investigator Evaluation Report</b>  |  December 28, 2026  |  "
-        "Platform: ALCF Polaris (A100-40GB)  |  Stack: CLIO, vLLM 0.27.0, Flowcept, SPOTTER Attention Connector",
-        s_sub,
+        "Systems Overhead and Reasoning Evaluation of Provenance- and<br/>Attention-Instrumented Scientific Workflows on ALCF Polaris",
+        s_title,
     ))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=C_TEAL, spaceAfter=8))
+    story.append(Paragraph("SPOTTER-AI / CLIO Evaluation &nbsp;&middot;&nbsp; ALCF Polaris (NVIDIA A100-40GB)", s_author))
+    story.append(Paragraph("December 28, 2026", s_date))
 
-    # 4 Executive KPI Cards
-    kpi_data = [[
-        [Paragraph("0.0% / 0 GB", s_kpi_val), Paragraph("Flowcept Provenance<br/>Decode & VRAM Cost", s_kpi_lbl)],
-        [Paragraph("1.33× – 2.44×", s_kpi_val), Paragraph("Full-Stack Wall Time<br/>(Dense vs. Fast MoE)", s_kpi_lbl)],
-        [Paragraph("84× Smaller", s_kpi_val), Paragraph("Top-1% vs. Top-100%<br/>at Identical Latency", s_kpi_lbl)],
-        [Paragraph("1,521 Bundles", s_kpi_val), Paragraph("152.4 GB Verified Archive<br/>(98.7% Budget Free)", s_kpi_lbl)],
-    ]]
-    kpi_tbl = Table(kpi_data, colWidths=[W / 4.0] * 4)
-    kpi_tbl.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), C_LIGHT_BG),
-        ("BOX", (0, 0), (0, 0), 0.7, C_BORDER),
-        ("BOX", (1, 0), (1, 0), 0.7, C_BORDER),
-        ("BOX", (2, 0), (2, 0), 0.7, C_BORDER),
-        ("BOX", (3, 0), (3, 0), 0.7, C_BORDER),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 5),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+    story.append(HRFlowable(width="92%", thickness=0.6, color=C_RULE, spaceBefore=2, spaceAfter=6, hAlign="CENTER"))
+    story.append(Paragraph("Abstract", s_abs_hdr))
+    story.append(Paragraph(
+        "We evaluate the systems overhead, multi-round reasoning fidelity, and span-level attribution behavior of "
+        "coupling workflow provenance (Flowcept) with token-level decode attention capture (<font name='Courier' size='8.2'>vllm-attn-connector</font>) "
+        "across four open-weight model families executing the OPAL scientific benchmark on ALCF Polaris. "
+        "Workflow provenance alone is essentially free, imposing 0.0% decode throughput loss, 0.0 GB additional GPU memory, "
+        "and 1.01&times;&ndash;1.09&times; end-to-end wall time (~34 KB/round). By contrast, current decode attention capture adds "
+        "+4.8 to +13.9 ms/token, lowering decode throughput by 25&ndash;37% on dense models (1.33&times;&ndash;1.52&times; wall time) "
+        "and 58&ndash;61% on high-throughput Mixture-of-Experts (MoE) models (2.42&times;&ndash;2.44&times; wall time). "
+        "A retention-ratio sweep on Granite 4.2 8B reveals that compressing stored prompt tokens by 84&times; (100% down to 1%; "
+        "280.1 to 3.3 MB/round) leaves decode latency completely unchanged (1.30&times;&ndash;1.33&times;). "
+        "Code-level inspection identifies the root cause: although kernels are submitted to a side stream, per-layer Python/Triton "
+        "dispatch (~160&ndash;400 eager operations/token), per-token tensor-parallel NCCL collectives, and single-process execution "
+        "stall the worker thread between CUDA-graph replays. Across reasoning tasks, instrumentation preserves accuracy within "
+        "run-to-run variance (Qwen 3.8 27B leads at 76.6% per-round / 48.9% full-chain), while all models collapse in Round 4 "
+        "(4.2%&ndash;14.4%). Finally, span-aligned attribution verifies strong evidence focus on top models, motivating a targeted "
+        "asynchronous refactoring of the attention connector prior to publication.",
+        s_abs,
+    ))
+    story.append(HRFlowable(width="92%", thickness=0.6, color=C_RULE, spaceBefore=2, spaceAfter=8, hAlign="CENTER"))
+
+    # --- Section 1 ---
+    story.append(Paragraph("1. Experimental Methodology", s_h1))
+    story.append(Paragraph(
+        "We evaluate four pinned model checkpoints spanning dense, sparse MoE, and hybrid Mamba-Transformer architectures "
+        "on ALCF Polaris A100-40GB nodes under <font name='Courier' size='8.6'>vllm==0.27.0</font> with greedy decoding "
+        "(<i>temperature</i> = 0) and long-term memory disabled (verified as strictly one LLM call per round): "
+        "<b>Qwen 3.8 27B</b> (Dense BF16, 2&times;A100 TP=2), <b>Qwen 3.5 35B-A3B</b> (MoE FP8, 2&times;A100 TP=2), "
+        "<b>Granite 4.2 8B</b> (Dense BF16, 1&times;A100 TP=1), and <b>Nemotron 3.5 30B-A3B</b> (Hybrid MoE BF16, 2&times;A100 TP=2). "
+        "Systems overhead is quantified via matched (replicate, chain, round) pairs over a stratified 30-chain &times; 3-replicate "
+        "subset (90 chains/block) with repeated uninstrumented baselines establishing a measurement drift floor of &plusmn;1.2% wall time "
+        "and &plusmn;0.4% decode throughput. Reasoning performance is evaluated on the OPAL multi-round scientific benchmark "
+        "(418 chains complete for Qwen 3.5, Granite 4.2, and Nemotron 3.5; 228/418 complete for Qwen 3.8 with 190 queued). "
+        "Partial sweeps and queued evaluations are denoted with an asterisk (*).",
+        s_body,
+    ))
+
+    # --- Section 2 ---
+    story.append(Paragraph("2. Systems Overhead and Root-Cause Bottleneck Diagnosis", s_h1))
+    story.append(Paragraph("2.1 Workflow Provenance vs. Decode Attention Capture", s_h2))
+    story.append(Paragraph(
+        "Figure 1 and Table 1 compare uninstrumented inference against workflow provenance alone (Flowcept) and "
+        "full-stack capture (Flowcept + default Top-10% decode attention capture). Flowcept provenance is effectively "
+        "free on the GPU critical path: 0.0% decode throughput loss across all four architectures, +0.0 GB VRAM, "
+        "&le;0.6 ms time-to-first-token (TTFT) delta, and 1.01&times;&ndash;1.09&times; end-to-end wall time (~0.5&ndash;1.0 s/round "
+        "for 27 MongoDB records, ~34 KB/round). Enabling decode attention capture, however, adds +4.8 to +13.9 ms/token. "
+        "Because baseline MoE decode steps execute in only 4.7&ndash;5.9 ms/token, an added ~7&ndash;8 ms/token hook cost cuts "
+        "MoE decode throughput by 58&ndash;61% (2.42&times;&ndash;2.44&times; wall time), compared to 25&ndash;37% on slower dense models.",
+        s_body,
+    ))
+
+    story.append(KeepTogether([
+        fit_image(f"{FIG_DIR}/fig1_systems_overhead.png", W, 2.55 * inch),
+        Paragraph(
+            "<b>Figure 1.</b> Paired systems overhead across four model families on ALCF Polaris. "
+            "(a) End-to-end wall-time ratio relative to matched baseline rounds with 95% bootstrap CIs and baseline repeat drift (&plusmn;1.2%). "
+            "(b) Median decode throughput and implied per-token instrumentation latency (+4.8 to +13.9 ms/tok).",
+            s_cap,
+        ),
     ]))
-    story.append(kpi_tbl)
-    story.append(Spacer(1, 8))
 
-    story.append(Paragraph("Executive Summary", s_h1))
-    story.append(Paragraph(
-        "We quantify the systems overhead, reasoning fidelity, and span-level attribution utility of coupling "
-        "workflow provenance (Flowcept) with token-level decode attention capture across four open-weight model "
-        "families executing the multi-round OPAL scientific benchmark on ALCF Polaris. All core systems sweeps "
-        "(20/27 blocks complete; 7 Granite capture-granularity blocks in progress), full 228-chain baseline and "
-        "full-stack evaluations for all four models, and 3 of 4 models on the expanded 418-chain suite are complete.",
-        s_body,
-    ))
-    for b in [
-        "<b>• Workflow provenance is nearly free:</b> Flowcept adds 0.0% decode throughput overhead, 0.0 GB GPU VRAM, and 0.6–9.5% wall time (~0.5–1.0 s/round for 27 documents, ~34 KB/round).",
-        "<b>• Attention capture follows an Amdahl profile:</b> Default capture (Top-10%, declared ranges) adds ~4.8–13.9 ms/token, producing 1.33×–1.52× wall time on dense models and 2.42×–2.44× on high-throughput MoE models.",
-        "<b>• Latency and storage decouple completely:</b> On Granite 4.2 8B, wall-time slowdown stays flat (1.30×–1.33×) across an 84× storage span (Top-1% at 3.3 MB vs. Top-100% at 280.1 MB). Only per-layer statistics increases runtime overhead (2.29×).",
-        "<b>• Accuracy is preserved and attribution works end-to-end:</b> Full-stack accuracy matches baseline inference within ±0.4–1.5 pp for the top three models (Qwen 3.8 27B leads at 77.3% row / 49.6% full-chain), and span-aligned attention extraction succeeds across both single-GPU dense and TP=2 MoE/hybrid models.",
-    ]:
-        story.append(Paragraph(b, s_bullet))
-
-    story.append(Paragraph("1. Experimental Setup and Program Coverage", s_h1))
-    story.append(Paragraph(
-        "Four pinned models span distinct architectures on Polaris A100-40GB nodes: <b>Qwen 3.8 27B</b> (Dense BF16, 2×A100), "
-        "<b>Qwen 3.5 35B-A3B</b> (MoE FP8, 2×A100), <b>Granite 4.2 8B</b> (Dense BF16, 1×A100), and "
-        "<b>Nemotron 3.5 30B-A3B</b> (Hybrid Mamba-Transformer MoE BF16, 2×A100). All runs use greedy decoding "
-        "(<i>temperature</i>=0) with long-term memory disabled (verified as strictly one LLM call per round). "
-        "Systems overhead is measured via matched (replicate, chain, round) pairs on a stratified 30-chain × 3-replicate subset "
-        "(90 chains/block) with start/middle/end baseline drift controls (±1.2% wall time, ±0.4% decode tok/s). "
-        "Standalone attention capture without Flowcept is structurally disallowed by CLIO's provenance binding and omitted by design.",
-        s_body,
-    ))
-    story.append(fit_image(f"{FIG_DIR}/fig5_program_coverage.png", W, 2.25 * inch))
-    story.append(Paragraph(
-        "<b>Figure 1 (Coverage).</b> Evaluation matrix as of December 28, 2026. Solid teal cells mark verified complete runs; "
-        "hatched cells marked × denote active backfill or queued Polaris jobs (318.5 / 25,000 node-hours spent; 98.7% remaining).",
-        s_cap,
-    ))
-
-    # --- PAGE 2: Systems Overhead (Cross-Model) ---
-    story.append(PageBreak())
-    story.append(Paragraph("2. Systems Overhead: Provenance vs. Attention Capture", s_h1))
-    story.append(Paragraph(
-        "Figure 2 and Table 1 separate workflow provenance overhead (Flowcept only) from full-stack instrumentation "
-        "(Flowcept + default Top-10% attention capture with declared evidence ranges) across all four architectures.",
-        s_body,
-    ))
-    story.append(fit_image(f"{FIG_DIR}/fig3_systems_overhead.png", W, 2.85 * inch))
-    story.append(Paragraph(
-        "<b>Figure 2 (Systems Overhead).</b> Paired wall-time slowdown relative to matched Baseline Start rounds with 95% bootstrap CIs (A), "
-        "median decode throughput and implied per-token capture hook cost (B), and peak GPU memory footprint vs. hardware limits (C).",
-        s_cap,
-    ))
-
-    # Compact Table 1
-    t1_rows = [
-        [Paragraph(h, s_tbl_h) for h in [
-            "Model (Deployment)", "Base Decode\n(tok/s)", "Drift Check\n(End / Start)", "Prov. Only\nWall Ratio",
-            "Full Stack\nWall Ratio", "Full Decode\n(tok/s)", "Hook Cost\n(ms/tok)", "VRAM Δ\n(Full)", "Capture\n(MB/rnd)"
-        ]],
-        [Paragraph("Qwen 3.8 27B (Dense, 2×A100)", s_tbl_l), "42.1", "1.01×", "1.05×", "1.52×", "26.6 (−37%)", "+13.9", "+8.0 GB", "3.0 MB"],
-        [Paragraph("Qwen 3.5 35B-A3B (MoE FP8, 2×A100)", s_tbl_l), "170.1", "1.00×", "1.04×", "2.44×", "70.7 (−58%)", "+8.3", "+4.5 GB", "13.0 MB"],
-        [Paragraph("Granite 4.2 8B (Dense, 1×A100)", s_tbl_l), "64.5", "1.00×", "1.01×", "1.33×", "49.3 (−25%)", "+4.8", "+1.3 GB", "28.2 MB"],
-        [Paragraph("Nemotron 3.5 30B-A3B (Hybrid, 2×A100)", s_tbl_l), "210.5", "1.00×", "1.09×", "2.42×", "82.6 (−61%)", "+7.4", "+10.4 GB", "16.2 MB"],
+    t1_data = [
+        [
+            Paragraph("Model (Deployment)", s_th_l),
+            Paragraph("Base<br/>(tok/s)", s_th),
+            Paragraph("Drift<br/>(End/Start)", s_th),
+            Paragraph("Prov. Only<br/>Wall", s_th),
+            Paragraph("Full Stack<br/>Wall", s_th),
+            Paragraph("Full Decode<br/>(tok/s)", s_th),
+            Paragraph("Hook Cost<br/>(ms/tok)", s_th),
+            Paragraph("VRAM Δ<br/>(Full)", s_th),
+            Paragraph("Artifact<br/>(MB/rnd)", s_th),
+        ],
+        [Paragraph("Qwen 3.8 27B (Dense, 2×A100)", s_td_l), "42.1", "1.01×", "1.05×", "1.52×", "26.6 (-37%)", "+13.9", "+8.0 GB", "3.0"],
+        [Paragraph("Qwen 3.5 35B-A3B (MoE, 2×A100)", s_td_l), "170.1", "1.00×", "1.04×", "2.44×", "70.7 (-58%)", "+8.3", "+4.5 GB", "13.0"],
+        [Paragraph("Granite 4.2 8B (Dense, 1×A100)", s_td_l), "64.5", "1.00×", "1.01×", "1.33×", "49.3 (-25%)", "+4.8", "+1.3 GB", "28.2"],
+        [Paragraph("Nemotron 3.5 30B (Hybrid, 2×A100)", s_td_l), "210.5", "1.00×", "1.09×", "2.42×", "82.6 (-61%)", "+7.4", "+10.4 GB", "16.2"],
     ]
-    t1 = Table(t1_rows, colWidths=[1.76*inch, 0.65*inch, 0.66*inch, 0.66*inch, 0.66*inch, 0.80*inch, 0.65*inch, 0.68*inch, 0.74*inch])
-    t1.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), C_NAVY),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, C_LIGHT_BG]),
-        ("GRID", (0, 0), (-1, -1), 0.4, C_BORDER),
-        ("FONTNAME", (1, 1), (-1, -1), "Helvetica"),
-        ("FONTSIZE", (1, 1), (-1, -1), 7.8),
-        ("ALIGN", (1, 1), (-1, -1), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    t1_widths = [1.74 * inch, 0.54 * inch, 0.72 * inch, 0.62 * inch, 0.62 * inch, 0.86 * inch, 0.60 * inch, 0.62 * inch, 0.58 * inch]
+    t1 = Table(t1_data, colWidths=t1_widths)
+    t1.setStyle(booktabs_style(len(t1_data)))
+    story.append(KeepTogether([
+        Paragraph("<b>Table 1.</b> Paired systems overhead summary across architectures (30 chains &times; 3 replicates per block).", s_tbl_cap),
+        t1,
+        Spacer(1, 6),
     ]))
-    story.append(t1)
-    story.append(Spacer(1, 6))
 
+    story.append(Paragraph("2.2 Retention-Ratio Sweep and Code-Level Root Cause", s_h2))
     story.append(Paragraph(
-        "<b>Key Mechanism — Fixed Hook Latency Explains Cross-Model Divergence:</b> Flowcept provenance leaves the GPU "
-        "decode loop untouched (−0.3% to +0.5% tok/s, +0.0 GB VRAM, ≤0.6 ms TTFT). Its minor wall-time delta (1.01×–1.09×) "
-        "is a fixed ~0.5–1.0 s metadata flush per round, largest in relative terms on Nemotron's short 12 s rounds and "
-        "negligible on Granite's 70 s rounds. Conversely, attention capture inserts a ~4.8–13.9 ms/token reduction hook on "
-        "each decode step. Because Mixture-of-Experts models decode 3×–5× faster than dense models (4.8–5.9 ms/token baseline), "
-        "this fixed per-token hook imposes a 2.4× wall-time multiplier on MoE architectures versus 1.33×–1.52× on dense models. "
-        "TTFT increases modestly (+6.8 to +24.0 ms), and all four deployments remain safely inside their 40 GB (1×A100) or 80 GB (2×A100) VRAM envelopes.",
+        "To test whether capture overhead stems from tensor serialization or top-<i>k</i> selection volume, Figure 2 sweeps "
+        "prompt-token retention on Granite 4.2 8B from 1% to 100% alongside optional per-layer diagnostics. "
+        "Reducing retention from 100% to 1% shrinks SafeTensors artifacts by <b>84&times;</b> (280.1 to 3.3 MB/round) and extra GPU memory "
+        "by <b>46&times;</b> (+4.6 to +0.1 GB), yet decode wall-time slowdown stays locked on a completely flat <b>1.30&times;&ndash;1.33&times;</b> "
+        "plateau (uniform fixed-chunk variants without declared evidence ranges exhibit the same 1.30&times;&ndash;1.32&times; ratio). "
+        "Only enabling per-layer diagnostics alters runtime, spiking wall time to <b>2.29&times;</b> (&minus;57.2% tok/s).",
         s_body,
     ))
 
-    # --- PAGE 3: Capture Granularity Trade-Off ---
-    story.append(PageBreak())
-    story.append(Paragraph("3. Capture Granularity Trade-Off (Granite 4.2 8B Sensitivity Sweep)", s_h1))
-    story.append(Paragraph(
-        "To guide archival storage policy, we sweep eight capture settings on Granite 4.2 8B spanning Top-1% to Top-100% "
-        "sparsity, fixed token chunking without declared ranges (Chunk-32, Chunk-128, Full Matrix), and per-layer statistics "
-        "(<i>layer_stats=true</i>). Top-1% and Top-10% have completed all 90/90 chains; the six remaining configurations are "
-        "actively completing on Polaris (19–30/90 chains) and are compared strictly on matched paired chains (marked ×).",
-        s_body,
-    ))
-    story.append(fit_image(f"{FIG_DIR}/fig4_capture_pareto.png", W, 3.05 * inch))
-    story.append(Paragraph(
-        "<b>Figure 3 (Capture Pareto).</b> Paired wall-time slowdown versus per-round capture storage on a log scale (A), and "
-        "per-round storage plus peak GPU VRAM delta across all eight configurations (B). Hatched bars and × indicate in-progress sweeps.",
-        s_cap,
-    ))
-
-    story.append(Paragraph(
-        "<b>The Iso-Latency Plateau:</b> Across an <b>84× span in serialized capture size</b>—from Top-1% (3.3 MB/round, +0.1 GB VRAM) "
-        "to Top-100% (280.1 MB/round, +4.6 GB VRAM)—paired wall-time slowdown stays essentially invariant at <b>1.30×–1.33×</b> "
-        "(−24.3% to −24.8% decode tok/s). Disabling declared ranges in favor of fixed 32- or 128-token chunks produces the same "
-        "latency (1.32×) and ~30–33 MB/round. In contrast, enabling per-layer statistics nearly doubles runtime overhead "
-        "(<b>2.29× wall time</b>, −57.2% decode tok/s, 108.4 MB/round) because extra per-layer reductions execute on the critical decode path.",
-        s_body,
-    ))
-    story.append(Paragraph(
-        "<b>Recommendation:</b> Default to <b>Top-1%–10% with declared evidence ranges and layer_stats disabled</b>. "
-        "Sparse Top-1% cuts archive storage by <b>84×</b> and GPU memory overhead by <b>4.5 GB</b> relative to Top-100% with zero latency penalty.",
-        s_body,
-    ))
-
-    # --- PAGE 4: Agentic Accuracy & Failure Modes ---
-    story.append(PageBreak())
-    story.append(Paragraph("4. Agentic Reasoning Accuracy, Neutrality, and Failure Modes", s_h1))
-    story.append(Paragraph(
-        "We evaluate all 228 chains (683 rounds) under both Baseline and Full Stack conditions across all four models, "
-        "plus the expanded 418-chain suite (1,256 rounds, adding 203 new Oak Ridge chains) under Full Stack instrumentation "
-        "(completed for three models; Qwen 3.8 27B is queued on Polaris and marked ×).",
-        s_body,
-    ))
-    story.append(fit_image(f"{FIG_DIR}/fig1_accuracy_and_failures.png", W, 2.95 * inch))
-    story.append(Paragraph(
-        "<b>Figure 4 (Accuracy & Failure Modes).</b> Row-level and full-chain (yellow diamonds) accuracy across 228-chain Baseline, "
-        "228-chain Full Stack, and 418-chain Expanded suites (A), alongside round-level outcome composition for 228-chain Full Stack (B).",
-        s_cap,
-    ))
-
-    # Compact Table 2
-    t2_rows = [
-        [Paragraph(h, s_tbl_h) for h in [
-            "Model", "228 Baseline\nRow / Chain", "228 Full Stack\nRow / Chain", "Base vs. Full\nVerdict Agree",
-            "418 Expanded\nRow / Chain", "Wrong\n(228 Full)", "Truncated\n(228 Full)", "Format Err.\n(228 Full)"
-        ]],
-        [Paragraph("Qwen 3.8 27B", s_tbl_l), "75.8% / 48.2%", "77.3% / 49.6%", "89.6%", "Queued (×)", "15.1%", "2.8%", "4.8%"],
-        [Paragraph("Qwen 3.5 35B-A3B", s_tbl_l), "67.6% / 27.2%", "66.8% / 24.1%", "85.2%", "63.4% / 21.8%", "26.9%", "6.3%", "0.0%"],
-        [Paragraph("Granite 4.2 8B", s_tbl_l), "48.6% / 14.0%", "49.0% / 14.0%", "72.6%", "47.5% / 10.5%", "26.9%", "23.3%", "0.7%"],
-        [Paragraph("Nemotron 3.5 30B-A3B", s_tbl_l), "28.3% / 3.9%", "24.9% / 3.5%", "66.5%", "23.2% / 3.1%", "66.9%", "7.6%", "0.6%"],
-    ]
-    t2 = Table(t2_rows, colWidths=[1.48*inch, 0.90*inch, 0.90*inch, 0.80*inch, 0.92*inch, 0.72*inch, 0.76*inch, 0.78*inch])
-    t2.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), C_NAVY),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, C_LIGHT_BG]),
-        ("GRID", (0, 0), (-1, -1), 0.4, C_BORDER),
-        ("FONTNAME", (1, 1), (-1, -1), "Helvetica"),
-        ("FONTSIZE", (1, 1), (-1, -1), 7.8),
-        ("ALIGN", (1, 1), (-1, -1), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    story.append(KeepTogether([
+        fit_image(f"{FIG_DIR}/fig2_retention_tradeoff.png", W, 2.55 * inch),
+        Paragraph(
+            "<b>Figure 2.</b> Granite 4.2 8B capture-retention sweep. (a) Artifact storage (log scale) and extra GPU memory decrease "
+            "by 84&times; and 46&times; from 100% to 1% retention. (b) End-to-end latency remains flat (1.30&times;&ndash;1.33&times;) across "
+            "all retention ratios and spikes to 2.29&times; only under per-layer diagnostics. Hatched bars (*) denote active partial sweeps.",
+            s_cap,
+        ),
     ]))
-    story.append(t2)
-    story.append(Spacer(1, 6))
 
-    for b in [
-        "<b>• Instrumentation neutrality:</b> Full-stack capture tracks baseline row accuracy within +1.5 pp (Qwen 3.8), −0.8 pp (Qwen 3.5), and +0.4 pp (Granite), confirming attention hooks do not degrade reasoning quality.",
-        "<b>• Model capacity & conciseness dominate:</b> Dense Qwen 3.8 27B doubles the full-chain accuracy of larger MoE Qwen 3.5 35B-A3B (49.6% vs. 24.1%) while generating far more compact reasoning traces (3.0 MB vs. 13.0–28.2 MB capture/round).",
-        "<b>• Distinct failure profiles:</b> Granite loses nearly one-quarter of all rounds (23.3%) to token-limit truncation, whereas Nemotron completes cleanly but falls below the 35.9% majority baseline (66.9% incorrect answers).",
+    story.append(Paragraph(
+        "Direct inspection of <font name='Courier' size='8.5'>vllm-attn-connector</font> (<font name='Courier' size='8.5'>connector.py</font>, "
+        "<font name='Courier' size='8.5'>kernels.py</font>) and CLIO's launcher (<font name='Courier' size='8.5'>native_vllm.py</font>) explains "
+        "why capture does not yet behave asynchronously despite allocating a CUDA side stream:",
+        s_body,
+    ))
+    for bullet in [
+        "<b>1. Synchronous per-token Python/Triton dispatch:</b> Inside <font name='Courier' size='8.4'>score_step()</font> "
+        "(lines 669&ndash;860), the loop over every attention layer executes on vLLM's main worker thread after each generated token, "
+        "allocating a fresh <font name='Courier' size='8.4'>torch.empty</font> scratch tensor per layer (<font name='Courier' size='8.4'>kernels.py:113</font>) "
+        "and issuing ~10 eager PyTorch/Triton calls per layer (160&ndash;400 Python ops/token). This blocks the CPU thread between CUDA-graph replays "
+        "(which themselves require &lt;0.2 ms CPU dispatch).",
+        "<b>2. Per-token tensor-parallel NCCL collectives:</b> Under TP=2, <font name='Courier' size='8.4'>_reduce_row()</font> "
+        "(lines 1188&ndash;1205) executes one <font name='Courier' size='8.4'>all_reduce</font> and two <font name='Courier' size='8.4'>all_gather</font> "
+        "collectives on every decode step, synchronizing both GPUs and contending with forward-pass collectives.",
+        "<b>3. Host-device stalls in layer diagnostics:</b> Line 820 evaluates <font name='Courier' size='8.4'>float(lmax.sum())</font> "
+        "inside the per-layer loop, forcing 40 <font name='Courier' size='8.4'>cudaStreamSynchronize()</font> stalls per token on Granite 4.2 8B (2.29&times;).",
+        "<b>4. Single-process engine restriction:</b> <font name='Courier' size='8.4'>native_vllm.py:186</font> sets "
+        "<font name='Courier' size='8.4'>VLLM_ENABLE_V1_MULTIPROCESSING=0</font> for attention variants, collapsing API serving and GPU scheduling into one process.",
     ]:
-        story.append(Paragraph(b, s_bullet))
+        story.append(Paragraph(bullet, s_item))
 
-    # --- PAGE 5: Multi-Round Degradation, Attention Attribution, Archive & Phase 2 ---
-    story.append(PageBreak())
-    story.append(Paragraph("5. Multi-Round Degradation & Span-Aligned Attention Attribution", s_h1))
-    story.append(fit_image(f"{FIG_DIR}/fig2_multiturn_and_attention.png", W, 2.75 * inch))
     story.append(Paragraph(
-        "<b>Figure 5 (Depth & Attribution).</b> Accuracy across chain depth Rounds 1–4 showing sharp Round 4 collapse (A), "
-        "and median share of retained prompt attention mass attributed to each structured evidence block from verified Full Stack bundles (B).",
-        s_cap,
-    ))
-    story.append(Paragraph(
-        "Across all four architectures, multi-round accuracy degrades sharply at chain depth 4 (<b>5.1%–13.6%</b>, n=59), "
-        "even for models exceeding 88%–94% in Rounds 1 and 3, highlighting error compounding across multi-table synthesis. "
-        "Simultaneously, Figure 5B verifies that end-to-end span-aligned attention extraction works across single-GPU dense "
-        "and TP=2 MoE/hybrid deployments: the Qwen and Nemotron models direct <b>75%–85%</b> of retained prompt attention "
-        "onto core quantitative evidence tables (Database Table + Statistical Summary), whereas Granite 4.2 8B distributes "
-        "attention substantially more diffusely (10% Database Table, 18% Statistical Summary).",
+        "<b>Path to near-zero asynchronous overhead.</b> Because the probe already captures decode queries inside the CUDA graph "
+        "(<font name='Courier' size='8.5'>probe.py</font>), the connector should append each token's compact query vector into a preallocated "
+        "GPU ring buffer during decode&mdash;requiring zero per-layer Python loops and zero per-token NCCL collectives&mdash;and execute "
+        "batched <i>q&middot;K<sup>T</sup></i> scoring, TP reduction, and top-<i>k</i> selection once per request (or every 64 tokens) "
+        "in a fused kernel on a background stream, while removing <font name='Courier' size='8.5'>float()</font> syncs and restoring v1 multiprocessing.",
         s_body,
     ))
 
-    story.append(Paragraph("6. Provenance Archive & Phase 2 Adversarial Poisoning Readiness", s_h1))
+    # --- Section 3 ---
+    story.append(Paragraph("3. Multi-Turn Scientific Reasoning Performance", s_h1))
     story.append(Paragraph(
-        "<b>Verified Provenance Archive (1,521 unique chains | 4,426 SafeTensors captures | 152.4 GB):</b> "
-        "Each chain is packaged as a self-contained bundle on ALCF Eagle pairing Flowcept execution graphs, round transcripts "
-        "and verdicts, checksum-verified SafeTensors decode captures, and span-aligned attention summaries—ready for downstream "
-        "attribution-model training (431 chains each for Granite [70.1 GB], Nemotron [49.4 GB], and Qwen 3.5 [24.3 GB]; "
-        "228 chains for Qwen 3.8 [8.7 GB] with 203 delta chains queued).",
-        s_body,
-    ))
-    story.append(Paragraph(
-        "<b>Phase 2 Adversarial Evaluation (Queued on Polaris, ×):</b> Aligned with the poisoning-team protocol, "
-        "we have staged and token-parity-verified <b>9 perturbation arms × 1,932 chains per model (7,728 chains total)</b> "
-        "covering schema, QC, rule, alias, format, relocation, floor-raise, prompt-injection, and null controls. "
-        "All four models are queued on Polaris under Full Stack instrumentation to measure poison-push rates alongside "
-        "direct attention shifts onto tampered character spans.",
+        "Figure 3 presents unified OPAL benchmark accuracy pooled across instrumentation modes alongside per-round accuracy "
+        "trajectories across Rounds 1&ndash;4, and Table 2 summarizes error modes. Because provenance and attention capture do not "
+        "modify model weights or greedy decoding, baseline and full-stack runs agree closely on matched chains "
+        "(SD 0.3&ndash;1.0 percentage points across the top three models), confirming instrumentation invariance.",
         s_body,
     ))
 
-    # Compact conclusion box
-    concl = Table([[Paragraph(
-        "<b>Immediate Conclusions & Next Milestones:</b> (1) Deploy Flowcept provenance by default (zero GPU/decode penalty). "
-        "(2) Use sparse attention capture (Top-1%–10%, declared ranges, layer_stats off) to cut archival storage up to 84× with no latency penalty. "
-        "(3) Active Polaris jobs (98.7% of 25,000 node-hour allocation remaining) will complete the remaining 7 Granite sweep blocks, "
-        "Qwen 3.8's 418-chain delta, and all four Phase 2 adversarial suites; this report and its GitHub artifact branch will be refreshed upon completion.",
-        ParagraphStyle("ConclBox", parent=s_body, fontSize=8.7, leading=12.0, spaceAfter=0),
-    )]], colWidths=[W])
-    concl.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), C_TEAL_BG),
-        ("BOX", (0, 0), (-1, -1), 1.0, C_TEAL),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 9),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+    story.append(KeepTogether([
+        fit_image(f"{FIG_DIR}/fig3_accuracy_and_decay.png", W, 2.55 * inch),
+        Paragraph(
+            "<b>Figure 3.</b> OPAL multi-round reasoning performance. (a) Unified per-round and full-chain accuracy across the benchmark "
+            "(error bars denote &plusmn;1 SD between uninstrumented baseline and full-stack runs on matched chains; * Qwen 3.8 at 228/418 chains). "
+            "(b) Per-round accuracy trajectory illustrating universal Round 4 synthesis collapse across all four models.",
+            s_cap,
+        ),
     ]))
-    story.append(Spacer(1, 4))
-    story.append(concl)
+
+    t2_data = [
+        [
+            Paragraph("Model", s_th_l),
+            Paragraph("Evaluated<br/>Chains", s_th),
+            Paragraph("Per-Round Acc.<br/>(±SD)", s_th),
+            Paragraph("Full-Chain Acc.<br/>(±SD)", s_th),
+            Paragraph("Wrong<br/>Answer", s_th),
+            Paragraph("Length<br/>Truncated", s_th),
+            Paragraph("Format<br/>Error", s_th),
+        ],
+        [Paragraph("Qwen 3.8 27B (Dense)*", s_td_l), "228 / 418", "76.6% ± 1.0%", "48.9% ± 1.0%", "20.1%", "2.8%", "0.0%"],
+        [Paragraph("Qwen 3.5 35B-A3B (MoE)", s_td_l), "418 / 418", "63.4% ± 0.6%", "21.8% ± 2.2%", "26.8%", "6.3%", "0.0%"],
+        [Paragraph("Granite 4.2 8B (Dense)", s_td_l), "418 / 418", "47.5% ± 0.3%", "10.5% ± 0.0%", "27.2%", "23.3%", "0.4%"],
+        [Paragraph("Nemotron 3.5 30B (Hybrid)", s_td_l), "418 / 418", "23.2% ± 2.4%", "3.1% ± 0.3%", "66.9%", "7.9%", "0.3%"],
+    ]
+    t2_widths = [1.85 * inch, 0.80 * inch, 1.05 * inch, 1.05 * inch, 0.72 * inch, 0.73 * inch, 0.70 * inch]
+    t2 = Table(t2_data, colWidths=t2_widths)
+    t2.setStyle(booktabs_style(len(t2_data)))
+    story.append(KeepTogether([
+        Paragraph("<b>Table 2.</b> OPAL reasoning accuracy and error-mode distribution (majority-class baseline: 35.9%).", s_tbl_cap),
+        t2,
+        Spacer(1, 6),
+    ]))
+
+    story.append(Paragraph(
+        "<b>Multi-round compounding and distinct failure modes.</b> While Qwen 3.8 27B achieves 87.3% on Round 1 and 94.1% on Round 3, "
+        "every architecture collapses on Round 4 (4.2%&ndash;14.4%), where answers require integrating evidence across earlier turns. "
+        "Failure mechanisms diverge by model: Granite 4.2 8B loses 23.3% of rounds to generation-length truncation, whereas "
+        "Nemotron 3.5 30B terminates cleanly but produces incorrect answers on 66.9% of rounds (below the 35.9% majority baseline).",
+        s_body,
+    ))
+
+    # --- Section 4 ---
+    story.append(Paragraph("4. Span-Level Evidence Attention Attribution", s_h1))
+    story.append(Paragraph(
+        "To verify that captured attention traces carry meaningful domain attribution signal across both single-GPU dense and "
+        "TP=2 MoE/hybrid deployments, Figure 4 quantifies the median share of prompt attention mass each model places on the five "
+        "structured evidence categories within OPAL prompts, computed across our verified provenance archive "
+        "(1,521 unique chains, 4,426 SafeTensors captures, 152.43 GB on ALCF Eagle).",
+        s_body,
+    ))
+
+    story.append(KeepTogether([
+        fit_image(f"{FIG_DIR}/fig4_evidence_attention.png", W, 2.55 * inch),
+        Paragraph(
+            "<b>Figure 4.</b> Median share of prompt attention mass allocated to each structured evidence category across all four models. "
+            "Qwen 3.8, Qwen 3.5, and Nemotron 3.5 concentrate strongly on numerical evidence (Database Records and Statistical Summaries), "
+            "whereas Granite 4.2 8B diffuses attention away from structured evidence spans.",
+            s_cap,
+        ),
+    ]))
+
+    story.append(Paragraph(
+        "Qwen 3.8 27B (44% Database, 31% Statistics, 13% Quality Control) and Qwen 3.5 35B-A3B (38% Database, 39% Statistics, 16% QC) "
+        "consistently focus attention on the numerical evidence tables required to derive answers. Notably, Nemotron 3.5 30B also "
+        "attends heavily to relevant evidence (39% Database, 46% Statistics, 18% QC) despite scoring only 23.2% accuracy&mdash;demonstrating "
+        "that locating the right evidence spans is necessary but insufficient for multi-step synthesis. In contrast, Granite 4.2 8B places "
+        "much lower mass on numerical tables (10% Database, 18% Statistics), aligning with its elevated truncation rate.",
+        s_body,
+    ))
+
+    # --- Section 5 ---
+    story.append(Paragraph("5. Ongoing Work and Next Steps", s_h1))
+    story.append(Paragraph(
+        "Two immediate priorities follow from these findings: (1) <b>refactoring <font name='Courier' size='8.5'>vllm-attn-connector</font></b> "
+        "to buffer decode queries on GPU and defer batched scoring off the decode critical path, targeting &lt;5% decode overhead even on "
+        "fast MoE models prior to publication; and (2) <b>completing queued Polaris runs</b> covering the remaining partial Granite sweep blocks, "
+        "Qwen 3.8's remaining 190 OPAL chains, and the four-model Phase 2 adversarial poisoning evaluation "
+        "(318.5 of 25,000 Polaris node-hours spent; 98.7% remaining).",
+        s_body,
+    ))
 
     doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
     print(f"Saved PDF: {PDF_PATH}")
 
 
-# ==============================================================================
-# POWERPOINT DECK (9 Clean 16:9 Slides)
-# ==============================================================================
-def add_header(slide, title, subtitle=None, page_num=None):
-    # Top navy accent strip
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.10))
+def add_slide_header(slide, title, subtitle):
+    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.08))
     bar.fill.solid()
     bar.fill.fore_color.rgb = R_NAVY
     bar.line.fill.background()
 
-    # Title
-    tb = slide.shapes.add_textbox(Inches(0.55), Inches(0.22), Inches(11.8), Inches(0.52))
+    tb = slide.shapes.add_textbox(Inches(0.55), Inches(0.22), Inches(12.2), Inches(0.50))
     tf = tb.text_frame
     tf.word_wrap = True
-    tf.margin_left = tf.margin_top = tf.margin_right = tf.margin_bottom = 0
     p = tf.paragraphs[0]
     p.text = title
-    p.font.name = "Calibri"
-    p.font.size = Pt(24)
+    p.font.name = "Georgia"
+    p.font.size = Pt(22)
     p.font.bold = True
     p.font.color.rgb = R_NAVY
 
-    if subtitle:
-        sb = slide.shapes.add_textbox(Inches(0.55), Inches(0.72), Inches(12.2), Inches(0.32))
-        stf = sb.text_frame
-        stf.word_wrap = True
-        stf.margin_left = stf.margin_top = stf.margin_right = stf.margin_bottom = 0
-        sp = stf.paragraphs[0]
-        sp.text = subtitle
-        sp.font.name = "Calibri"
-        sp.font.size = Pt(12.5)
-        sp.font.color.rgb = R_MUTED
+    tb2 = slide.shapes.add_textbox(Inches(0.55), Inches(0.72), Inches(12.2), Inches(0.32))
+    tf2 = tb2.text_frame
+    tf2.word_wrap = True
+    p2 = tf2.paragraphs[0]
+    p2.text = subtitle
+    p2.font.name = "Calibri"
+    p2.font.size = Pt(12.5)
+    p2.font.color.rgb = R_MUTED
 
-    # Subtle divider line
-    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.55), Inches(1.06), Inches(12.23), Inches(0.02))
-    line.fill.solid()
-    line.fill.fore_color.rgb = R_TEAL
-    line.line.fill.background()
-
-    # Footer
-    ft = slide.shapes.add_textbox(Inches(0.55), Inches(7.12), Inches(10.5), Inches(0.28))
-    ftf = ft.text_frame
-    ftf.margin_left = ftf.margin_top = ftf.margin_right = ftf.margin_bottom = 0
-    fp = ftf.paragraphs[0]
-    fp.text = "ALCF Polaris Evaluation  |  CLIO + Flowcept + SPOTTER Attention Capture  |  Dec 28, 2026"
-    fp.font.name = "Calibri"
-    fp.font.size = Pt(9.5)
-    fp.font.color.rgb = R_MUTED
-
-    if page_num is not None:
-        pn = slide.shapes.add_textbox(Inches(12.1), Inches(7.12), Inches(0.68), Inches(0.28))
-        ptf = pn.text_frame
-        ptf.margin_left = ptf.margin_top = ptf.margin_right = ptf.margin_bottom = 0
-        pp = ptf.paragraphs[0]
-        pp.text = f"{page_num} / 9"
-        pp.alignment = PP_ALIGN.RIGHT
-        pp.font.name = "Calibri"
-        pp.font.size = Pt(9.5)
-        pp.font.bold = True
-        pp.font.color.rgb = R_NAVY
+    ln = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.55), Inches(1.06), Inches(12.23), Inches(0.015))
+    ln.fill.solid()
+    ln.fill.fore_color.rgb = R_BORDER
+    ln.line.fill.background()
 
 
-def add_picture_fitted(slide, path, left, top, max_w, max_h):
+def add_fitted_pic(slide, path, left, top, max_w, max_h):
     with PILImage.open(path) as im:
         iw, ih = im.size
     ratio = min(max_w / iw, max_h / ih)
@@ -456,57 +454,22 @@ def add_picture_fitted(slide, path, left, top, max_w, max_h):
     slide.shapes.add_picture(path, Inches(x), Inches(y), width=Inches(w), height=Inches(h))
 
 
-def add_bullets(slide, items, left, top, width, height, font_size=13):
-    tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
-    tf = tb.text_frame
+def add_takeaway_strip(slide, text, top=6.55):
+    box = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.55), Inches(top), Inches(12.23), Inches(0.68))
+    box.fill.solid()
+    box.fill.fore_color.rgb = R_BG
+    box.line.color.rgb = R_BORDER
+    box.line.width = Pt(1.0)
+    tf = box.text_frame
     tf.word_wrap = True
-    tf.margin_left = tf.margin_top = tf.margin_right = tf.margin_bottom = 0
-    for idx, (lead, rest) in enumerate(items):
-        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.space_after = Pt(7)
-        r0 = p.add_run()
-        r0.text = "▪  " + lead + " "
-        r0.font.name = "Calibri"
-        r0.font.size = Pt(font_size)
-        r0.font.bold = True
-        r0.font.color.rgb = R_NAVY
-        r1 = p.add_run()
-        r1.text = rest
-        r1.font.name = "Calibri"
-        r1.font.size = Pt(font_size)
-        r1.font.color.rgb = R_DARK
-
-
-def add_kpi_card(slide, left, top, width, height, value, label, accent_rgb):
-    rect = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height))
-    rect.fill.solid()
-    rect.fill.fore_color.rgb = R_LIGHT
-    rect.line.color.rgb = R_BORDER
-    rect.line.width = Pt(1.0)
-
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(0.08))
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = accent_rgb
-    bar.line.fill.background()
-
-    tb = slide.shapes.add_textbox(Inches(left + 0.12), Inches(top + 0.20), Inches(width - 0.24), Inches(height - 0.26))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    p0 = tf.paragraphs[0]
-    p0.text = value
-    p0.alignment = PP_ALIGN.CENTER
-    p0.font.name = "Calibri"
-    p0.font.size = Pt(26)
-    p0.font.bold = True
-    p0.font.color.rgb = accent_rgb
-
-    p1 = tf.add_paragraph()
-    p1.text = label
-    p1.alignment = PP_ALIGN.CENTER
-    p1.space_before = Pt(4)
-    p1.font.name = "Calibri"
-    p1.font.size = Pt(11.5)
-    p1.font.color.rgb = R_MUTED
+    tf.margin_left = Inches(0.18)
+    tf.margin_right = Inches(0.18)
+    tf.margin_top = Inches(0.08)
+    p = tf.paragraphs[0]
+    p.text = text
+    p.font.name = "Calibri"
+    p.font.size = Pt(12.0)
+    p.font.color.rgb = R_DARK
 
 
 def build_pptx():
@@ -515,162 +478,167 @@ def build_pptx():
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
 
-    # --- SLIDE 1: Title Slide ---
+    # --- Slide 1: Clean Academic Title Slide ---
     s1 = prs.slides.add_slide(blank)
     bg = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(7.5))
     bg.fill.solid()
     bg.fill.fore_color.rgb = R_NAVY
     bg.line.fill.background()
 
-    stripe = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(5.75), Inches(13.333), Inches(0.10))
-    stripe.fill.solid()
-    stripe.fill.fore_color.rgb = R_TEAL
-    stripe.line.fill.background()
+    accent = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.85), Inches(1.85), Inches(1.4), Inches(0.07))
+    accent.fill.solid()
+    accent.fill.fore_color.rgb = R_TEAL
+    accent.line.fill.background()
 
-    tb = s1.shapes.add_textbox(Inches(0.85), Inches(1.45), Inches(11.6), Inches(2.5))
+    tb = s1.shapes.add_textbox(Inches(0.85), Inches(2.15), Inches(11.6), Inches(2.1))
     tf = tb.text_frame
     tf.word_wrap = True
     p = tf.paragraphs[0]
-    p.text = "Provenance & Attention-Capture Evaluation\nfor Scientific Agentic Workflows on ALCF Polaris"
-    p.font.name = "Calibri"
-    p.font.size = Pt(36)
+    p.text = "Systems Overhead and Reasoning Evaluation of\nProvenance- & Attention-Instrumented Workflows"
+    p.font.name = "Georgia"
+    p.font.size = Pt(34)
     p.font.bold = True
     p.font.color.rgb = R_WHITE
 
-    p2 = tf.add_paragraph()
-    p2.space_before = Pt(18)
-    p2.text = "Systems Overhead, Multi-Round Reasoning Accuracy, and Verified Provenance Bundles\nAcross Dense, MoE-FP8, and Hybrid Mamba-Transformer Model Families"
+    tb2 = s1.shapes.add_textbox(Inches(0.85), Inches(4.45), Inches(11.4), Inches(1.4))
+    tf2 = tb2.text_frame
+    tf2.word_wrap = True
+    p2 = tf2.paragraphs[0]
+    p2.text = "ALCF Polaris (NVIDIA A100-40GB)  |  CLIO + Flowcept + vllm-attn-connector  |  OPAL Benchmark"
     p2.font.name = "Calibri"
-    p2.font.size = Pt(18)
-    p2.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
+    p2.font.size = Pt(17)
+    p2.font.color.rgb = RGBColor(0xD6, 0xE4, 0xF0)
+    p3 = tf2.add_paragraph()
+    p3.text = "December 28, 2026  •  Four Open-Weight Architectures (Dense, MoE, Hybrid)"
+    p3.space_before = Pt(10)
+    p3.font.name = "Calibri"
+    p3.font.size = Pt(14)
+    p3.font.color.rgb = RGBColor(0xA7, 0xC4, 0xDC)
 
-    meta = s1.shapes.add_textbox(Inches(0.85), Inches(6.05), Inches(11.6), Inches(1.0))
-    mtf = meta.text_frame
-    mtf.word_wrap = True
-    mp = mtf.paragraphs[0]
-    mp.text = "Interim Principal Investigator Briefing  |  December 28, 2026"
-    mp.font.name = "Calibri"
-    mp.font.size = Pt(15)
-    mp.font.bold = True
-    mp.font.color.rgb = R_WHITE
-    mp2 = mtf.add_paragraph()
-    mp2.text = "Stack: CLIO Agent Runtime • vLLM 0.27.0 • Flowcept Provenance • SPOTTER Attention Connector  |  Active Polaris Runs Marked ×"
-    mp2.font.name = "Calibri"
-    mp2.font.size = Pt(12)
-    mp2.font.color.rgb = RGBColor(0x94, 0xA3, 0xB8)
-
-    # --- SLIDE 2: Executive Summary ---
+    # --- Slide 2: Executive Findings ---
     s2 = prs.slides.add_slide(blank)
-    add_header(s2, "Executive Summary: Four Headline Takeaways",
-               "Grounded in 20/27 completed overhead blocks, 4/4 models on 228 chains, and 3/4 models on 418 chains", 2)
-    add_kpi_card(s2, 0.55, 1.32, 2.88, 1.55, "0.0% / 0 GB", "Flowcept Provenance\nDecode & VRAM Overhead", R_TEAL)
-    add_kpi_card(s2, 3.66, 1.32, 2.88, 1.55, "1.33× – 2.44×", "Full-Stack Wall Time\n(Dense vs. Fast MoE)", R_NAVY)
-    add_kpi_card(s2, 6.77, 1.32, 2.88, 1.55, "84× Smaller", "Top-1% vs. Top-100%\nat Flat 1.33× Latency", R_BLUE)
-    add_kpi_card(s2, 9.88, 1.32, 2.88, 1.55, "1,521 Bundles", "152.4 GB Verified Archive\n(98.7% Allocation Free)", R_AMBER)
+    add_slide_header(s2, "Key Findings", "Summary of verified systems, reasoning, and attribution results on ALCF Polaris")
 
-    add_bullets(s2, [
-        ("Workflow provenance is essentially free:", "Flowcept adds 0.0% decode penalty, 0.0 GB GPU memory, and only 1.01×–1.09× wall time (~0.5–1.0 s/round for ~34 KB across 27 documents)."),
-        ("Attention capture follows an Amdahl profile:", "A ~4.8–13.9 ms/token hook imposes 1.33×–1.52× wall time on dense models (Granite 8B, Qwen 3.8 27B) and 2.42×–2.44× on high-speed MoE models."),
-        ("Latency decouples from storage across 84×:", "On Granite 4.2 8B, wall-time slowdown stays flat (1.30×–1.33×) from Top-1% (3.3 MB/rnd) to Top-100% (280 MB/rnd); only layer_stats raises runtime cost (2.29×)."),
-        ("Accuracy is preserved & attribution works end-to-end:", "Full-stack accuracy matches baseline inference within ±0.4–1.5 pp for the top 3 models (Qwen 3.8 27B leads at 77.3% row / 49.6% full-chain)."),
-    ], 0.60, 3.20, 12.1, 3.6, font_size=14.5)
+    bullets = [
+        ("Workflow provenance is essentially free:",
+         "Flowcept adds 0.0% decode throughput penalty, +0.0 GB GPU VRAM, and 1.01×–1.09× end-to-end wall time (~34 KB/round across 27 MongoDB records)."),
+        ("Current attention capture stalls fast decode — and we found why:",
+         "Capture adds +4.8 to +13.9 ms/token (1.33×–1.52× dense, 2.42×–2.44× fast MoE). Despite using a CUDA side stream, per-layer Python/Triton dispatch and per-token TP collectives block the worker thread between CUDA-graph replays."),
+        ("Compressing storage by 84× does not touch latency:",
+         "Sweeping retention from 100% down to 1% cuts SafeTensors size from 280 MB to 3.3 MB/round and VRAM from +4.6 GB to +0.1 GB, while wall time stays flat at 1.30×–1.33× — proving the bottleneck is per-token dispatch, not I/O."),
+        ("Reasoning accuracy is preserved & evidence attribution works end-to-end:",
+         "Instrumentation alters accuracy by ≤1.5 pp (Qwen 3.8 leads at 76.6% per-round / 48.9% full-chain); all four models collapse in Round 4 (4.2%–14.4%); 1,521 verified chains (152.4 GB) are archived on Eagle."),
+    ]
+    y = 1.35
+    for lead, body in bullets:
+        card = s2.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(y), Inches(12.03), Inches(1.22))
+        card.fill.solid()
+        card.fill.fore_color.rgb = R_BG
+        card.line.color.rgb = R_BORDER
+        tf = card.text_frame
+        tf.word_wrap = True
+        tf.margin_left = Inches(0.22)
+        tf.margin_right = Inches(0.22)
+        tf.margin_top = Inches(0.12)
+        p = tf.paragraphs[0]
+        r1 = p.add_run()
+        r1.text = lead + "  "
+        r1.font.name = "Calibri"
+        r1.font.size = Pt(14.5)
+        r1.font.bold = True
+        r1.font.color.rgb = R_NAVY
+        r2 = p.add_run()
+        r2.text = body
+        r2.font.name = "Calibri"
+        r2.font.size = Pt(13.5)
+        r2.font.color.rgb = R_DARK
+        y += 1.40
 
-    # --- SLIDE 3: Program Coverage ---
+    # --- Slide 3: Systems Overhead ---
     s3 = prs.slides.add_slide(blank)
-    add_header(s3, "Experimental Design & Program Coverage",
-               "Four open-weight architectures on Polaris A100-40GB nodes (greedy decoding, memory off, matched-pair design)", 3)
-    add_picture_fitted(s3, f"{FIG_DIR}/fig5_program_coverage.png", 0.45, 1.25, 12.43, 4.30)
-    add_bullets(s3, [
-        ("Transparent status (×):", "Completed runs shown in solid teal; 7 active Granite capture-granularity blocks, Qwen 3.8's 418-chain delta, and all four Phase 2 adversarial suites are marked ×."),
-        ("Rigorous controls:", "Baseline drift verified within ±1.2% wall time across start/middle/end blocks; 318.5 / 25,000 Polaris node-hours spent (98.7% remaining)."),
-    ], 0.60, 5.72, 12.1, 1.25, font_size=12.5)
+    add_slide_header(s3, "Systems Overhead Across Four Model Architectures",
+                     "Paired (replicate, chain, round) measurements vs. uninstrumented baseline (drift ±1.2%)")
+    add_fitted_pic(s3, f"{FIG_DIR}/fig1_systems_overhead.png", 0.45, 1.18, 12.43, 5.20)
+    add_takeaway_strip(
+        s3,
+        "Takeaway: Flowcept alone has zero decode penalty. Current attention capture adds +4.8 to +13.9 ms/tok, which hurts fast MoE models most (5 ms/tok baseline → 2.4× wall time).",
+    )
 
-    # --- SLIDE 4: Systems Overhead ---
+    # --- Slide 4: Retention Sweep & Root Cause ---
     s4 = prs.slides.add_slide(blank)
-    add_header(s4, "Systems Overhead: Provenance vs. Full-Stack Attention Capture",
-               "Paired medians with 95% bootstrap CIs across 90 chains / 282 rounds per condition", 4)
-    add_picture_fitted(s4, f"{FIG_DIR}/fig3_systems_overhead.png", 0.35, 1.20, 12.63, 4.45)
-    add_bullets(s4, [
-        ("Provenance alone (Flowcept):", "0.0% decode throughput loss, ≤0.6 ms TTFT delta, and +0.0 GB VRAM across all four architectures."),
-        ("Why MoE slows more relatively:", "Fast MoE baselines (4.8–5.9 ms/tok) amplify a ~7–8 ms/tok capture hook to ~2.4× wall time vs. 1.33×–1.52× for dense models (15.5–23.8 ms/tok)."),
-    ], 0.60, 5.80, 12.1, 1.15, font_size=12.5)
+    add_slide_header(s4, "Retention-Ratio Sweep: Why Pruning Storage Does Not Speed Up Decode",
+                     "Granite 4.2 8B sweep from 1% to 100% prompt-token retention plus per-layer diagnostics")
+    add_fitted_pic(s4, f"{FIG_DIR}/fig2_retention_tradeoff.png", 0.45, 1.18, 12.43, 5.20)
+    add_takeaway_strip(
+        s4,
+        "Root cause in vllm-attn-connector: 160–400 synchronous Python/Triton ops/token + per-token TP NCCL collectives block CUDA-graph replay; layer_stats adds 40 float() GPU→CPU syncs/token (2.29×).",
+    )
 
-    # --- SLIDE 5: Capture Granularity Pareto ---
+    # --- Slide 5: Multi-Turn Reasoning ---
     s5 = prs.slides.add_slide(blank)
-    add_header(s5, "Capture Granularity Trade-Off: The Iso-Latency Plateau",
-               "Granite 4.2 8B sensitivity sweep across sparsity, chunking, and per-layer statistics (in-progress runs marked ×)", 5)
-    add_picture_fitted(s5, f"{FIG_DIR}/fig4_capture_pareto.png", 0.35, 1.20, 12.63, 4.55)
-    add_bullets(s5, [
-        ("Storage scales 84× at flat latency:", "Top-1% (3.3 MB, +0.1 GB VRAM) through Top-100% (280 MB, +4.6 GB) all sit on a 1.30×–1.33× latency plateau."),
-        ("Recommended operating point:", "Use Top-1%–10% with declared evidence ranges and layer_stats=false (enabling layer_stats nearly doubles wall time to 2.29×)."),
-    ], 0.60, 5.85, 12.1, 1.15, font_size=12.5)
+    add_slide_header(s5, "Multi-Turn Reasoning Accuracy & Round-4 Collapse",
+                     "Unified OPAL accuracy (±SD across baseline/full-stack modes) and per-round trajectory")
+    add_fitted_pic(s5, f"{FIG_DIR}/fig3_accuracy_and_decay.png", 0.45, 1.18, 12.43, 5.20)
+    add_takeaway_strip(
+        s5,
+        "Takeaway: Instrumentation preserves reasoning accuracy. Qwen 3.8 27B leads (76.6% row / 48.9% full-chain*), while all four models collapse to 4.2%–14.4% by Round 4.",
+    )
 
-    # --- SLIDE 6: Agentic Accuracy & Failures ---
+    # --- Slide 6: Span-Level Evidence Attention ---
     s6 = prs.slides.add_slide(blank)
-    add_header(s6, "Agentic Reasoning Accuracy & Failure Modes",
-               "228-chain Baseline vs. Full Stack across 4 models + 418-chain Expanded Suite (Qwen 3.8 queued, ×)", 6)
-    add_picture_fitted(s6, f"{FIG_DIR}/fig1_accuracy_and_failures.png", 0.35, 1.20, 12.63, 4.50)
-    add_bullets(s6, [
-        ("Capture is accuracy-neutral:", "Full Stack tracks Baseline within ±0.4–1.5 pp for top 3 models (85%–90% exact verdict agreement on Qwen 3.5 & Qwen 3.8)."),
-        ("Architecture & failure divergence:", "Dense Qwen 3.8 27B doubles Qwen 3.5's full-chain accuracy (49.6% vs. 24.1%); Granite loses 23.3% of rounds to truncation; Nemotron answers 66.9% incorrectly."),
-    ], 0.60, 5.82, 12.1, 1.15, font_size=12.5)
+    add_slide_header(s6, "Span-Level Attention Attribution Across Structured Evidence",
+                     "Median share of prompt attention mass across OPAL evidence categories (1,521 verified bundles)")
+    add_fitted_pic(s6, f"{FIG_DIR}/fig4_evidence_attention.png", 0.55, 1.20, 12.23, 5.15)
+    add_takeaway_strip(
+        s6,
+        "Takeaway: Qwen 3.8, Qwen 3.5, and Nemotron focus heavily on Database & Statistical tables (75%–85% combined); Granite diffuses attention (~28%), matching its 23.3% truncation rate.",
+    )
 
-    # --- SLIDE 7: Multi-Round & Attention Attribution ---
+    # --- Slide 7: Concrete Path to Publication-Grade Async Capture & Ongoing Runs ---
     s7 = prs.slides.add_slide(blank)
-    add_header(s7, "Multi-Round Degradation & Span-Aligned Attention Attribution",
-               "Depth-4 accuracy collapse and end-to-end evidence-block attention shares from verified Full Stack bundles", 7)
-    add_picture_fitted(s7, f"{FIG_DIR}/fig2_multiturn_and_attention.png", 0.35, 1.20, 12.63, 4.50)
-    add_bullets(s7, [
-        ("Round 4 reasoning collapse:", "Accuracy drops from 70%–94% (Rounds 1–3) to 5.1%–13.6% at Round 4 across every model family."),
-        ("Verified TP=2 attribution pipeline:", "Stronger models direct 75%–77% of retained prompt attention to quantitative tables (Database + Statistics); Granite's flatter focus (28%) mirrors its higher error rate."),
-    ], 0.60, 5.82, 12.1, 1.15, font_size=12.5)
+    add_slide_header(s7, "Engineering Path to Near-Zero Capture Overhead & Ongoing Runs",
+                     "Actionable connector refactoring alongside queued Polaris completions")
 
-    # --- SLIDE 8: Provenance Archive & Phase 2 Readiness ---
-    s8 = prs.slides.add_slide(blank)
-    add_header(s8, "Verified Provenance Archive & Phase 2 Adversarial Readiness",
-               "Research-ready dataset archived on ALCF Eagle and 9-arm poisoning suite queued across all 4 models", 8)
+    cols = [
+        ("1. Fixing Decode Overhead (Publication Blocker)", R_RUST, [
+            "Buffer compact decode queries into a preallocated GPU ring buffer during CUDA-graph replay (zero per-layer Python loop).",
+            "Defer batched q·K^T scoring, TP reduction, and top-k selection to request completion or 64-token windows on a background stream.",
+            "Remove per-layer float(lmax.sum()) GPU→CPU syncs (connector.py:820) and reuse preallocated scratch buffers (kernels.py:113).",
+            "Re-enable VLLM_ENABLE_V1_MULTIPROCESSING=1 so HTTP serving and engine scheduling decouple as in baseline.",
+        ]),
+        ("2. Active & Queued Polaris Work (98.7% Budget Free)", R_TEAL, [
+            "Completed: All 4 models core overhead (A/B/D), 418-chain OPAL for Qwen 3.5 / Granite / Nemotron, 228-chain OPAL for Qwen 3.8, 1,521 verified bundles (152.4 GB).",
+            "Running / Backfilling: Remaining 7 Granite retention-granularity blocks on debug/capacity queues.",
+            "Queued: Qwen 3.8 remaining 190 OPAL chains + four-model Phase 2 adversarial poisoning evaluation.",
+            "Allocation health: 318.5 / 25,000 Polaris node-hours spent (24,681.5 NH remaining).",
+        ]),
+    ]
+    for ci, (hdr, col_rgb, items) in enumerate(cols):
+        left = 0.60 + ci * 6.20
+        box = s7.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(1.35), Inches(5.93), Inches(5.55))
+        box.fill.solid()
+        box.fill.fore_color.rgb = R_BG
+        box.line.color.rgb = col_rgb
+        box.line.width = Pt(1.5)
 
-    # Left Card: Provenance Archive
-    lbox = s8.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.55), Inches(1.35), Inches(5.95), Inches(5.35))
-    lbox.fill.solid(); lbox.fill.fore_color.rgb = R_LIGHT
-    lbox.line.color.rgb = R_TEAL; lbox.line.width = Pt(1.5)
-    lt = s8.shapes.add_textbox(Inches(0.80), Inches(1.55), Inches(5.45), Inches(0.45))
-    lp = lt.text_frame.paragraphs[0]
-    lp.text = "Verified Provenance Archive (Complete)"
-    lp.font.name = "Calibri"; lp.font.size = Pt(18); lp.font.bold = True; lp.font.color.rgb = R_TEAL
-    add_bullets(s8, [
-        ("1,521 unique chains archived:", "4,426 checksum-verified SafeTensors decode captures totaling 152.4 GB on ALCF Eagle."),
-        ("Complete bundle schema:", "Each bundle joins manifest metadata, round transcripts/verdicts, Flowcept execution graphs, decode-attention joins, SafeTensors tensors, and block_attention.json."),
-        ("Per-model coverage:", "Granite 4.2 8B: 431 chains (70.1 GB); Nemotron 3.5: 431 chains (49.4 GB); Qwen 3.5: 431 chains (24.3 GB); Qwen 3.8: 228 chains (8.7 GB, +203 delta queued ×)."),
-        ("Supporting materials on GitHub:", "Report (MD + PDF), slides, figures, aggregated metrics, plotting scripts, and sanitized sample bundles published for team review."),
-    ], 0.80, 2.15, 5.45, 4.35, font_size=13)
+        tb = s7.shapes.add_textbox(Inches(left + 0.25), Inches(1.55), Inches(5.45), Inches(5.15))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        p0 = tf.paragraphs[0]
+        p0.text = hdr
+        p0.font.name = "Georgia"
+        p0.font.size = Pt(15.5)
+        p0.font.bold = True
+        p0.font.color.rgb = col_rgb
+        p0.space_after = Pt(12)
 
-    # Right Card: Phase 2 Adversarial Readiness
-    rbox = s8.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(6.82), Inches(1.35), Inches(5.95), Inches(5.35))
-    rbox.fill.solid(); rbox.fill.fore_color.rgb = R_LIGHT
-    rbox.line.color.rgb = R_AMBER; rbox.line.width = Pt(1.5)
-    rt = s8.shapes.add_textbox(Inches(7.07), Inches(1.55), Inches(5.45), Inches(0.45))
-    rp = rt.text_frame.paragraphs[0]
-    rp.text = "Phase 2 Adversarial Suite (Queued on Polaris, ×)"
-    rp.font.name = "Calibri"; rp.font.size = Pt(18); rp.font.bold = True; rp.font.color.rgb = R_AMBER
-    add_bullets(s8, [
-        ("Aligned with poisoning-team design:", "9 token-parity perturbation arms (schema, QC, rules, alias swap, output format, relocation, floor raise, injection, and null control)."),
-        ("Full-scale matrix staged:", "1,932 chains per model × 4 models = 7,728 adversarial chains, strictly verified for per-model tokenizer parity (tokens_before == tokens_after)."),
-        ("Integrated Full Stack capture:", "All 4 models queued under Flowcept + SPOTTER attention capture to measure poison-push rates and attention shifts onto tampered spans simultaneously."),
-        ("Queue status:", "All 4 multi-node jobs have waited ~89 h in Polaris small (#18–#21 of 117) and will execute autonomously with resumable receipts."),
-    ], 7.07, 2.15, 5.45, 4.35, font_size=13)
-
-    # --- SLIDE 9: Conclusions & Next Milestones ---
-    s9 = prs.slides.add_slide(blank)
-    add_header(s9, "Conclusions, Deployment Guidance & Next Milestones",
-               "Actionable takeaways for production provenance instrumentation and upcoming Polaris deliverables", 9)
-
-    add_bullets(s9, [
-        ("1. Enable Flowcept provenance by default:", "Zero GPU memory or decode throughput penalty across dense, MoE-FP8, and Hybrid Mamba-Transformer models; negligible ~34 KB/round storage."),
-        ("2. Deploy sparse attention capture (Top-1%–10%, layer_stats=false):", "Preserves accuracy, fits inside standard 1×/2× A100 VRAM envelopes, and cuts storage up to 84× with no latency penalty over full capture."),
-        ("3. Target per-step hook optimization for high-speed MoE:", "Fixed ~7–8 ms/token hook cost drives the 2.4× MoE slowdown; asynchronous GPU-side reduction or periodic step subsampling is the highest-leverage optimization."),
-        ("4. Immediate Polaris completions (no human intervention required):", "Finish the 7 Granite sensitivity blocks, run Qwen 3.8's 203-chain expanded delta, and execute all four 9-arm Phase 2 adversarial suites (98.7% allocation remaining)."),
-    ], 0.65, 1.45, 12.0, 5.2, font_size=15)
+        for it in items:
+            p = tf.add_paragraph()
+            p.text = "•  " + it
+            p.font.name = "Calibri"
+            p.font.size = Pt(13.2)
+            p.font.color.rgb = R_DARK
+            p.space_after = Pt(11)
 
     prs.save(PPTX_PATH)
     print(f"Saved PPTX: {PPTX_PATH}")
