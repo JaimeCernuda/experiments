@@ -1,0 +1,13 @@
+model,suite,condition,status,chains_scored,rows_scored,row_accuracy,chain_accuracy,correct,wrong,truncated,format_error
+qwen3.8-27b,opal_228,A,done,228,683,0.7584,0.4825,518,110,25,30
+qwen3.8-27b,opal_228,D,done,228,683,0.7731,0.4956,528,103,19,33
+qwen3.8-27b,opal_418_expanded,D,queued,0,0,,,,,,
+qwen3.5-35b-a3b-fp8,opal_228,A,done,228,683,0.6764,0.2719,462,174,47,0
+qwen3.5-35b-a3b-fp8,opal_228,D,done,228,683,0.6676,0.2412,456,184,43,0
+qwen3.5-35b-a3b-fp8,opal_418_expanded,D,done,418,1256,0.6338,0.2177,796,390,70,0
+granite-4.2-8b,opal_228,A,done,228,683,0.4861,0.1404,332,175,174,2
+granite-4.2-8b,opal_228,D,done,228,683,0.4905,0.1404,335,184,159,5
+granite-4.2-8b,opal_418_expanded,D,done,418,1256,0.4753,0.1053,597,375,275,9
+nemotron-3.5-lightning-30b-a3b,opal_228,A,done,228,683,0.2826,0.0395,193,437,48,5
+nemotron-3.5-lightning-30b-a3b,opal_228,D,done,228,683,0.2489,0.0351,170,457,52,4
+nemotron-3.5-lightning-30b-a3b,opal_418_expanded,D,done,418,1256,0.2325,0.0311,292,743,104,117

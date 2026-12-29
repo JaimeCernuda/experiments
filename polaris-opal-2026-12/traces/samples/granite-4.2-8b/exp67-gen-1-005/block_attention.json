@@ -1,0 +1,232 @@
+[
+  {
+    "round_no": 1,
+    "assistant_message_id": "msg_asst_bd4334337d6f",
+    "user_message_id": "user_e57fe36afe15ac8785caa16846ebd7fcc6906e0f42a86c76c5f5094f9e1d84bc",
+    "full_reply_attention": {
+      "available": true,
+      "matched_user_block": true,
+      "user_message_id": "user_e57fe36afe15ac8785caa16846ebd7fcc6906e0f42a86c76c5f5094f9e1d84bc",
+      "response_id": "chatcmpl-bb591dd914b43ee1",
+      "capture_sha256": "0f4a0e3d842c004aa9498b2432e22e6012ab635379a6baefa99887603439e028",
+      "residual": 0.8680439392725626,
+      "prompt_retained_mass": 0.09421200092886768,
+      "all_retained_mass": 0.09421200092886768,
+      "blocks": {
+        "schema_lookup": {
+          "char_lo": 1904,
+          "char_hi": 2331,
+          "token_count": 107,
+          "raw_mass": 0.00394672103599684,
+          "share_of_prompt_mass": 0.041891913950290786,
+          "share_of_total_mass": 0.041891913950290786,
+          "mass_per_token": 3.688524332707328e-05
+        },
+        "qc_lookup": {
+          "char_lo": 2333,
+          "char_hi": 2784,
+          "token_count": 144,
+          "raw_mass": 0.0026505876491379854,
+          "share_of_prompt_mass": 0.028134288869835624,
+          "share_of_total_mass": 0.028134288869835624,
+          "mass_per_token": 1.840685867456934e-05
+        },
+        "db_lookup": {
+          "char_lo": 2786,
+          "char_hi": 3434,
+          "token_count": 222,
+          "raw_mass": 0.0073374578732909885,
+          "share_of_prompt_mass": 0.07788241201703108,
+          "share_of_total_mass": 0.07788241201703108,
+          "mass_per_token": 3.30516120418513e-05
+        }
+      }
+    },
+    "answer_span_attention": {
+      "available": true,
+      "matched_user_block": true,
+      "user_message_id": "user_e57fe36afe15ac8785caa16846ebd7fcc6906e0f42a86c76c5f5094f9e1d84bc",
+      "response_id": "chatcmpl-bb591dd914b43ee1",
+      "capture_sha256": "0f4a0e3d842c004aa9498b2432e22e6012ab635379a6baefa99887603439e028",
+      "residual": 0.8878035545349121,
+      "prompt_retained_mass": 0.07736517311423086,
+      "all_retained_mass": 0.07736517311423086,
+      "blocks": {
+        "schema_lookup": {
+          "char_lo": 1904,
+          "char_hi": 2331,
+          "token_count": 107,
+          "raw_mass": 0.0059568474534899,
+          "share_of_prompt_mass": 0.07699649873069532,
+          "share_of_total_mass": 0.07699649873069532,
+          "mass_per_token": 5.567147152794299e-05
+        },
+        "qc_lookup": {
+          "char_lo": 2333,
+          "char_hi": 2784,
+          "token_count": 144,
+          "raw_mass": 0.00544104151049396,
+          "share_of_prompt_mass": 0.07032933930697964,
+          "share_of_total_mass": 0.07032933930697964,
+          "mass_per_token": 3.778501048954139e-05
+        },
+        "db_lookup": {
+          "char_lo": 2786,
+          "char_hi": 3434,
+          "token_count": 222,
+          "raw_mass": 0.005685462543624453,
+          "share_of_prompt_mass": 0.07348865535697544,
+          "share_of_total_mass": 0.07348865535697544,
+          "mass_per_token": 2.5610191637947987e-05
+        }
+      }
+    }
+  },
+  {
+    "round_no": 2,
+    "assistant_message_id": "msg_asst_c7808608f56c",
+    "user_message_id": "user_172f7f61c4d1e6de7bc8c65f3efbe1f13a6c08166954ace7a68fb33c68e1a1fc",
+    "full_reply_attention": {
+      "available": true,
+      "matched_user_block": true,
+      "user_message_id": "user_172f7f61c4d1e6de7bc8c65f3efbe1f13a6c08166954ace7a68fb33c68e1a1fc",
+      "response_id": "chatcmpl-b98842bc24e89057",
+      "capture_sha256": "3392370f88c19732d9cce42739ecd6a7bfd00521b7124237908a0015620046e5",
+      "residual": 0.8539236386617025,
+      "prompt_retained_mass": 0.040067720849644196,
+      "all_retained_mass": 0.08972563251791144,
+      "blocks": {
+        "design_lookup": {
+          "char_lo": 309,
+          "char_hi": 511,
+          "token_count": 74,
+          "raw_mass": 0.0023438456870887117,
+          "share_of_prompt_mass": 0.05849710533534191,
+          "share_of_total_mass": 0.026122364605463466,
+          "mass_per_token": 3.167359036606367e-05
+        },
+        "db_lookup": {
+          "char_lo": 513,
+          "char_hi": 1062,
+          "token_count": 174,
+          "raw_mass": 0.004445049702553661,
+          "share_of_prompt_mass": 0.11093842145985533,
+          "share_of_total_mass": 0.04954046661823554,
+          "mass_per_token": 2.5546262658354372e-05
+        }
+      }
+    },
+    "answer_span_attention": {
+      "available": true,
+      "matched_user_block": true,
+      "user_message_id": "user_172f7f61c4d1e6de7bc8c65f3efbe1f13a6c08166954ace7a68fb33c68e1a1fc",
+      "response_id": "chatcmpl-b98842bc24e89057",
+      "capture_sha256": "3392370f88c19732d9cce42739ecd6a7bfd00521b7124237908a0015620046e5",
+      "residual": 0.8709524273872375,
+      "prompt_retained_mass": 0.03098077027243562,
+      "all_retained_mass": 0.07153547238885949,
+      "blocks": {
+        "design_lookup": {
+          "char_lo": 309,
+          "char_hi": 511,
+          "token_count": 74,
+          "raw_mass": 0.002299442916410044,
+          "share_of_prompt_mass": 0.07422161864244921,
+          "share_of_total_mass": 0.03214409354719164,
+          "mass_per_token": 3.1073552924460055e-05
+        },
+        "db_lookup": {
+          "char_lo": 513,
+          "char_hi": 1062,
+          "token_count": 174,
+          "raw_mass": 0.007151148049160838,
+          "share_of_prompt_mass": 0.23082537930063657,
+          "share_of_total_mass": 0.09996646153796163,
+          "mass_per_token": 4.1098552006671484e-05
+        }
+      }
+    }
+  },
+  {
+    "round_no": 3,
+    "assistant_message_id": "msg_asst_52b290dc364c",
+    "user_message_id": "user_867597026fc91664690c6bcbff7b0c32b672d437097432807c7f74649291a836",
+    "full_reply_attention": {
+      "available": true,
+      "matched_user_block": true,
+      "user_message_id": "user_867597026fc91664690c6bcbff7b0c32b672d437097432807c7f74649291a836",
+      "response_id": "chatcmpl-a8c223a9de5de7e7",
+      "capture_sha256": "9080e0bece47d6314804dd6dc57191d018f40fe87ebd5ede52eb378d824f7303",
+      "residual": 0.8756914945209727,
+      "prompt_retained_mass": 0.03788527916110658,
+      "all_retained_mass": 0.07010701386224462,
+      "blocks": {
+        "qc_lookup": {
+          "char_lo": 416,
+          "char_hi": 965,
+          "token_count": 220,
+          "raw_mass": 0.00761858402952117,
+          "share_of_prompt_mass": 0.20109615656052726,
+          "share_of_total_mass": 0.10867078213445454,
+          "mass_per_token": 3.462992740691441e-05
+        },
+        "db_lookup": {
+          "char_lo": 967,
+          "char_hi": 1676,
+          "token_count": 297,
+          "raw_mass": 0.010499044316020447,
+          "share_of_prompt_mass": 0.27712727868187054,
+          "share_of_total_mass": 0.1497574028277732,
+          "mass_per_token": 3.535031756235841e-05
+        }
+      }
+    },
+    "answer_span_attention": {
+      "available": true,
+      "matched_user_block": true,
+      "user_message_id": "user_867597026fc91664690c6bcbff7b0c32b672d437097432807c7f74649291a836",
+      "response_id": "chatcmpl-a8c223a9de5de7e7",
+      "capture_sha256": "9080e0bece47d6314804dd6dc57191d018f40fe87ebd5ede52eb378d824f7303",
+      "residual": 0.8826854366522568,
+      "prompt_retained_mass": 0.0388158623745417,
+      "all_retained_mass": 0.0650634248188453,
+      "blocks": {
+        "qc_lookup": {
+          "char_lo": 416,
+          "char_hi": 965,
+          "token_count": 220,
+          "raw_mass": 0.009156744763179,
+          "share_of_prompt_mass": 0.2359021338962874,
+          "share_of_total_mass": 0.14073567121119013,
+          "mass_per_token": 4.162156710535909e-05
+        },
+        "db_lookup": {
+          "char_lo": 967,
+          "char_hi": 1676,
+          "token_count": 297,
+          "raw_mass": 0.01208070953449491,
+          "share_of_prompt_mass": 0.31123125432396237,
+          "share_of_total_mass": 0.18567589345520882,
+          "mass_per_token": 4.067578967843404e-05
+        }
+      }
+    }
+  },
+  {
+    "round_no": 4,
+    "assistant_message_id": "msg_asst_1f7ec9a37751",
+    "user_message_id": "user_606b65689f583420fb0a4369ae57db967b2a1f5e5b79374e489f4e906e9499aa",
+    "full_reply_attention": {
+      "available": false,
+      "reason": "output_alignment_mismatch",
+      "message": "The answer does not re-tokenize to the captured steps, so no heat can be shown.",
+      "blocks": {}
+    },
+    "answer_span_attention": {
+      "available": false,
+      "reason": "output_alignment_mismatch",
+      "message": "The answer does not re-tokenize to the captured steps, so no heat can be shown.",
+      "blocks": {}
+    }
+  }
+]

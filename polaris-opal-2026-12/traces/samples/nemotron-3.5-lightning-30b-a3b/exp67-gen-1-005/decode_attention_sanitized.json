@@ -1,0 +1,386 @@
+[
+  {
+    "_id": "6b24bc372034324b85c5f506",
+    "task_id": "chatcmpl-84f54616e2c2404d-810f21c5:g4",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-15350ca58c80",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 04:52:57.533000",
+    "ended_at": "2026-12-18 04:53:11.231000",
+    "used": {
+      "request_id": "chatcmpl-84f54616e2c2404d-810f21c5",
+      "num_prompt_tokens": 1069,
+      "num_decode_tokens": 1302
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8067941-n4-w1/services/x3105c0s1b0n0/clio-vllm/evidence/vllm-attn-15350ca58c80/chatcmpl-84f54616e2c2404d-810f21c5_g4.safetensors",
+      "format": "safetensors",
+      "bytes": 2248024,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            1069
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            1069
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            1069
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            1302,
+            107
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            1302,
+            107
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            1302,
+            107
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            1302,
+            107
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            1302,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            3,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "a4ce15a2c5f2a79645916dd8c651ab5e33cfa33b358fdda1cf80dbcfbae78472",
+      "kv_cache_group_id": 4,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "f5afacc4-6a7b-4bff-8dcf-5fe5a287037d",
+    "node_name": "x3105c0s1b0n0",
+    "login_name": "jcernuda",
+    "hostname": "x3105c0s1b0n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 04:53:11.258000"
+  },
+  {
+    "_id": "6b24bc432034324b85c5f521",
+    "task_id": "chatcmpl-bdacd164cc96e90d-a03643eb:g4",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-15350ca58c80",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 04:53:14.063000",
+    "ended_at": "2026-12-18 04:53:23.617000",
+    "used": {
+      "request_id": "chatcmpl-bdacd164cc96e90d-a03643eb",
+      "num_prompt_tokens": 2773,
+      "num_decode_tokens": 791
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8067941-n4-w1/services/x3105c0s1b0n0/clio-vllm/evidence/vllm-attn-15350ca58c80/chatcmpl-bdacd164cc96e90d-a03643eb_g4.safetensors",
+      "format": "safetensors",
+      "bytes": 3555820,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            2773
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            2773
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            2773
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            791,
+            278
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            791,
+            278
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            791,
+            278
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            791,
+            278
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            791,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            7,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "134588d0c43c93e1eca93f81a624d099aecf1806bdef9ff081baadf5a0cfeb53",
+      "kv_cache_group_id": 4,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "f5afacc4-6a7b-4bff-8dcf-5fe5a287037d",
+    "node_name": "x3105c0s1b0n0",
+    "login_name": "jcernuda",
+    "hostname": "x3105c0s1b0n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 04:53:23.624000"
+  },
+  {
+    "_id": "6b24bc5c2034324b85c5f53e",
+    "task_id": "chatcmpl-8161ee2449883b87-bb813514:g4",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-15350ca58c80",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 04:53:26.399000",
+    "ended_at": "2026-12-18 04:53:48.947000",
+    "used": {
+      "request_id": "chatcmpl-8161ee2449883b87-bb813514",
+      "num_prompt_tokens": 4335,
+      "num_decode_tokens": 1717
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8067941-n4-w1/services/x3105c0s1b0n0/clio-vllm/evidence/vllm-attn-15350ca58c80/chatcmpl-8161ee2449883b87-bb813514_g4.safetensors",
+      "format": "safetensors",
+      "bytes": 12010276,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            4335
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            4335
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            4335
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            1717,
+            435
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            1717,
+            435
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            1717,
+            435
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            1717,
+            435
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            1717,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            11,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "daae0f10e373622fe59aa50f0a3d838447b8c8f80006cf5ccc1a2043c43b7ca3",
+      "kv_cache_group_id": 4,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "f5afacc4-6a7b-4bff-8dcf-5fe5a287037d",
+    "node_name": "x3105c0s1b0n0",
+    "login_name": "jcernuda",
+    "hostname": "x3105c0s1b0n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 04:53:48.963000"
+  },
+  {
+    "_id": "6b24bc9c2034324b85c5f55a",
+    "task_id": "chatcmpl-bda2ca95c1f7484f-8c2d588c:g4",
+    "activity_id": "decode_attention",
+    "subtype": "decode_attention",
+    "workflow_id": "vllm-attn-15350ca58c80",
+    "status": "FINISHED",
+    "started_at": "2026-12-18 04:53:51.591000",
+    "ended_at": "2026-12-18 04:54:52.971000",
+    "used": {
+      "request_id": "chatcmpl-bda2ca95c1f7484f-8c2d588c",
+      "num_prompt_tokens": 7040,
+      "num_decode_tokens": 3977
+    },
+    "attention_stats": {
+      "uri": "file:///local/scratch/clio-jcernuda-8067941-n4-w1/services/x3105c0s1b0n0/clio-vllm/evidence/vllm-attn-15350ca58c80/chatcmpl-bda2ca95c1f7484f-8c2d588c_g4.safetensors",
+      "format": "safetensors",
+      "bytes": 45089344,
+      "tensors": {
+        "attn_sum": {
+          "shape": [
+            7040
+          ],
+          "dtype": "float32"
+        },
+        "attn_peak": {
+          "shape": [
+            7040
+          ],
+          "dtype": "float32"
+        },
+        "prompt_token_ids": {
+          "shape": [
+            7040
+          ],
+          "dtype": "int32"
+        },
+        "topk_pos": {
+          "shape": [
+            3977,
+            707
+          ],
+          "dtype": "int32"
+        },
+        "topk_head": {
+          "shape": [
+            3977,
+            707
+          ],
+          "dtype": "int32"
+        },
+        "val_all_max": {
+          "shape": [
+            3977,
+            707
+          ],
+          "dtype": "float32"
+        },
+        "val_all_avg": {
+          "shape": [
+            3977,
+            707
+          ],
+          "dtype": "float32"
+        },
+        "topk_residual": {
+          "shape": [
+            3977,
+            1
+          ],
+          "dtype": "float32"
+        },
+        "segments": {
+          "shape": [
+            15,
+            3
+          ],
+          "dtype": "int32"
+        }
+      },
+      "sha256": "e98230d9d7637652deba068292876da29b799c73a83bc7be5f6da002b03c9ff0",
+      "kv_cache_group_id": 4,
+      "written_by_tp_rank": 0,
+      "segment_mode": "variable",
+      "decode_steps_dropped": 0,
+      "decode_steps_unscored": 0,
+      "decode_steps_nonfinite": 0,
+      "restarts": 0
+    },
+    "campaign_id": "f5afacc4-6a7b-4bff-8dcf-5fe5a287037d",
+    "node_name": "x3105c0s1b0n0",
+    "login_name": "jcernuda",
+    "hostname": "x3105c0s1b0n0.hsn.cm.polaris.alcf.anl.gov",
+    "finished": true,
+    "registered_at": "2026-12-18 04:54:52.984000"
+  }
+]
