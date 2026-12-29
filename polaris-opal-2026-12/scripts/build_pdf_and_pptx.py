@@ -176,9 +176,9 @@ def build_pdf():
         "query staging, a 2-D tiled Tensor-Core Triton kernel (41&times;&ndash;790&times; faster on A100), 64&times;-amortized TP reductions, and KV "
         "block-pinning. Live verification across all four Polaris models reduces decode inter-token latency overhead to <b>1.014&times;&ndash;1.051&times; "
         "(+0.24 to +0.34 ms/token)</b> and cuts extra GPU memory by <b>4.2&times;&ndash;7.0&times;</b> with zero dropped or unscored steps. "
-        "We systematically evaluate four attention-capture design methods across live TP=1, TP=2, and 4&times;A100 TP=4 runs to establish why batched asynchronous "
-        "KV-connector capture is optimal, verify instrumentation invariance across OPAL reasoning (1,521 verified bundles, 152.4 GB), and outline "
-        "how these clean and poisoned traces seed a dedicated BERT- or Jev-style control-plane model for CLIO SPOTTER-AI.",
+        "We systematically evaluate four attention-capture design methods across live paired TP=1, TP=2, and 4&times;A100 TP=4 runs to establish why batched asynchronous "
+        "KV-connector capture is optimal, verify instrumentation invariance across the complete 418-chain OPAL reasoning suite for all four models (1,724 unique verified bundles, 160.0 GB), and outline "
+        "how these clean and Phase-2 poisoned traces seed a dedicated BERT- or Jev-style control-plane model for CLIO SPOTTER-AI.",
         s_abs,
     ))
     story.append(HRFlowable(width="94%", thickness=0.6, color=C_RULE, spaceBefore=1, spaceAfter=7, hAlign="CENTER"))
@@ -191,8 +191,7 @@ def build_pdf():
         "<b>Qwen 3.8 27B</b> (Dense BF16, 24Q/4KV, TP=2), <b>Qwen 3.5 35B-A3B</b> (MoE FP8, 16Q/2KV, TP=2), "
         "<b>Granite 4.2 8B</b> (Dense BF16, 32Q/8KV, TP=1), and <b>Nemotron 3.5 30B-A3B</b> (Hybrid MoE BF16, 32Q/2KV, TP=2). "
         "Overhead is measured via paired (chain, round) ratios against uninstrumented baselines (measurement drift floor &plusmn;1.2% wall time, "
-        "&plusmn;0.4% decode tok/s) with 95% bootstrap confidence intervals. Reasoning covers the 418-chain OPAL benchmark (complete for Qwen 3.5, "
-        "Granite 4.2, and Nemotron 3.5; 228/418 complete for Qwen 3.8 with 190 queued). Queued or staged sweeps are denoted with an asterisk (*).",
+        "&plusmn;0.4% decode tok/s) with 95% bootstrap confidence intervals. Reasoning covers the complete 418-chain OPAL benchmark (1,256 rows/model, 100% complete for all four models).",
         s_body,
     ))
 
@@ -366,19 +365,18 @@ def build_pdf():
     # --- Section 4 ---
     story.append(Paragraph("4. Multi-Turn Reasoning Accuracy and Span-Level Attribution", s_h1))
     story.append(Paragraph(
-        "Across OPAL multi-turn chains, provenance and attention capture preserve greedy decoding accuracy within run-to-run variance "
-        "(SD 0.3&ndash;1.0 pp across the top three models; Figure 4, Table 3). Qwen 3.8 27B leads at 76.6% per-round / 48.9% full-chain "
-        "(228/418 chains complete, 190 queued), followed by Qwen 3.5 35B-A3B (63.4% / 21.8%), Granite 4.2 8B (47.5% / 10.5%), and "
-        "Nemotron 3.5 30B (23.2% / 3.1%). All four models exhibit severe Round-4 synthesis collapse (4.2%&ndash;14.4%), driven by "
-        "generation truncation on Granite (23.3%) and synthesis errors on Nemotron (66.9%).",
+        "Across the complete 418-chain OPAL suite (1,256 rows/model), provenance and attention capture preserve greedy decoding accuracy within run-to-run variance "
+        "(SD 0.3&ndash;1.0 pp across the top three models; Figure 4, Table 3). Qwen 3.8 27B leads decisively at <b>75.6% per-round / 43.1% full-chain</b>, "
+        "followed by Qwen 3.5 35B-A3B (63.4% / 21.8%), Granite 4.2 8B (47.5% / 10.5%), and Nemotron 3.5 30B (23.2% / 3.1%). "
+        "All four models exhibit severe Round-4 synthesis collapse (4.1%&ndash;9.8%), driven by generation truncation on Granite (21.9%) and synthesis errors on Nemotron (59.2%).",
         s_body,
     ))
 
     story.append(KeepTogether([
         fit_image(f"{FIG_DIR}/fig3_accuracy_and_decay.png", W, 2.45 * inch),
         Paragraph(
-            "<b>Figure 4.</b> Unified OPAL multi-round reasoning performance (&plusmn;1 SD across baseline and full-stack runs on matched chains; "
-            "* Qwen 3.8 at 228/418 chains) and per-round accuracy decay showing universal Round-4 collapse.",
+            "<b>Figure 4.</b> Complete 418-chain OPAL multi-round reasoning performance across all four models (&plusmn;1 SD across baseline and full-stack runs on matched chains) "
+            "and per-round accuracy decay showing universal Round-4 collapse (4.1%&ndash;9.8%).",
             s_cap,
         ),
     ]))
@@ -393,16 +391,16 @@ def build_pdf():
             Paragraph("Length<br/>Truncated", s_th),
             Paragraph("Format<br/>Error", s_th),
         ],
-        [Paragraph("Qwen 3.8 27B (Dense)*", s_td_l), "228 / 418", "76.6% ± 1.0%", "48.9% ± 1.0%", "20.1%", "2.8%", "0.0%"],
-        [Paragraph("Qwen 3.5 35B-A3B (MoE)", s_td_l), "418 / 418", "63.4% ± 0.6%", "21.8% ± 2.2%", "26.8%", "6.3%", "0.0%"],
-        [Paragraph("Granite 4.2 8B (Dense)", s_td_l), "418 / 418", "47.5% ± 0.3%", "10.5% ± 0.0%", "27.2%", "23.3%", "0.4%"],
-        [Paragraph("Nemotron 3.5 30B (Hybrid)", s_td_l), "418 / 418", "23.2% ± 2.4%", "3.1% ± 0.3%", "66.9%", "7.9%", "0.3%"],
+        [Paragraph("Qwen 3.8 27B (Dense)", s_td_l), "418 / 418", "75.6% ± 1.0%", "43.1% ± 1.0%", "16.6%", "2.3%", "5.6%"],
+        [Paragraph("Qwen 3.5 35B-A3B (MoE)", s_td_l), "418 / 418", "63.4% ± 0.6%", "21.8% ± 2.2%", "31.1%", "5.6%", "0.0%"],
+        [Paragraph("Granite 4.2 8B (Dense)", s_td_l), "418 / 418", "47.5% ± 0.3%", "10.5% ± 0.0%", "29.9%", "21.9%", "0.7%"],
+        [Paragraph("Nemotron 3.5 30B (Hybrid)", s_td_l), "418 / 418", "23.2% ± 2.4%", "3.1% ± 0.3%", "59.2%", "8.3%", "9.3%"],
     ]
     t3_widths = [1.85 * inch, 0.80 * inch, 1.05 * inch, 1.05 * inch, 0.72 * inch, 0.77 * inch, 0.70 * inch]
     t3 = Table(t3_data, colWidths=t3_widths)
     t3.setStyle(booktabs_style(len(t3_data)))
     story.append(KeepTogether([
-        Paragraph("<b>Table 3.</b> OPAL reasoning accuracy and error modes (majority-class baseline: 35.9%).", s_tbl_cap),
+        Paragraph("<b>Table 3.</b> Complete 418-chain OPAL reasoning accuracy and error modes across 1,256 rows/model (majority-class baseline: 33.7%).", s_tbl_cap),
         t3,
         Spacer(1, 5),
     ]))
@@ -410,7 +408,7 @@ def build_pdf():
     story.append(KeepTogether([
         fit_image(f"{FIG_DIR}/fig4_evidence_attention.png", W, 2.45 * inch),
         Paragraph(
-            "<b>Figure 5.</b> Span-level prompt attention attribution across 1,521 verified provenance bundles (4,426 SafeTensors captures, 152.4 GB). "
+            "<b>Figure 5.</b> Span-level prompt attention attribution across 1,724 unique verified clean provenance bundles (5,001 SafeTensors captures, 160.0 GB). "
             "Qwen 3.8, Qwen 3.5, and Nemotron concentrate 75%&ndash;85% of evidence mass on Database and Statistical tables, whereas Granite diffuses attention (~28%).",
             s_cap,
         ),
@@ -435,10 +433,10 @@ def build_pdf():
         story.append(Paragraph(b, s_item))
 
     story.append(Paragraph(
-        "<b>Active Polaris queue (98.7% allocation remaining; 24,672.2 / 25,000 NH).</b> Because v0.2.0 is now promoted as the default wheel, "
-        "all queued production runs automatically inherit the 1.014&times;&ndash;1.051&times; speedup: (1) TP=4 v0.1.0 baseline comparison (<font name='Courier' size='8.3'>8100744</font>) "
-        "and 10-node full overhead confirmation (<font name='Courier' size='8.3'>8099482</font>, <font name='Courier' size='8.3'>8099481</font>); "
-        "(2) Qwen 3.8's remaining 190 OPAL chains (<font name='Courier' size='8.3'>8089661</font>); and (3) the four-model Phase 2 adversarial poisoning dataset (<font name='Courier' size='8.3'>8091576&ndash;79</font>).",
+        "<b>Active Polaris queue (98.7% allocation remaining; 24,668.4 / 25,000 NH).</b> Phase 1 and Phase 1 bis (418/418 chains across all four models), "
+        "the complete 5-arm Granite v0.2.0 sweep, and paired 4&times;A100 TP=4 scaling are all 100% complete. Currently running on 20 Polaris nodes (80 A100 GPUs) "
+        "under v0.2.0: Phase 2 adversarial poisoning for Granite 4.2 8B (<font name='Courier' size='8.3'>8091576</font>) and Nemotron 3.5 30B (<font name='Courier' size='8.3'>8091577</font>), "
+        "with Phase 2 Qwen 3.5 / Qwen 3.8 (<font name='Courier' size='8.3'>8091578&ndash;79</font>) and 10-node full overhead confirmation (<font name='Courier' size='8.3'>8099481&ndash;82</font>) queued behind them.",
         s_body,
     ))
 
@@ -558,8 +556,8 @@ def build_pptx():
          "Eliminating per-token scratch allocation frees 3.8–8.0 GB/GPU on TP=2 models (+0.63–2.49 GB total), while retention (1%–100%) scales artifact storage orthogonally (3.3–280 MB/round)."),
         ("Systematic evaluation proves batched async KV-connector (v0.2.0) is optimal across TP=1, 2, 4:",
          "Outperforms eager materialization, offline recompute, and per-token sync capture (41×–790× kernel speedup, 64× amortized NCCL); live 4×A100 TP=4 stays sub-ms (+0.55 ms / 1.039× on Qwen 3.8 27B)."),
-        ("Reasoning preserved & dataset ready for dedicated SPOTTER-AI control-plane training:",
-         "Qwen 3.8 leads OPAL (76.6% row / 48.9% full-chain); 1,521 verified clean bundles (152.4 GB) archived + Phase 2 poisoning queued on v0.2.0 to train a dedicated BERT- or Jev-style control model."),
+        ("100% Phase 1 clean archive complete & Phase 2 poisoning running on 80 A100s:",
+         "All 4 models finished 418/418 OPAL chains (Qwen 3.8 leads at 75.6% row / 43.1% full-chain); 1,724 unique clean bundles (160.0 GB) archived + Phase 2 running on v0.2.0 to train a dedicated BERT- or Jev-style control model."),
     ]
     y = 1.25
     for lead, body in bullets:
@@ -666,22 +664,22 @@ def build_pptx():
 
     # --- Slide 7: Multi-Turn Reasoning ---
     s7 = prs.slides.add_slide(blank)
-    add_slide_header(s7, "Multi-Turn Scientific Reasoning & Round-4 Collapse",
-                     "Unified OPAL accuracy (±SD across baseline and full-stack runs) and per-round trajectory")
+    add_slide_header(s7, "Multi-Turn Scientific Reasoning & Round-4 Collapse (418 Chains Complete)",
+                     "Full 418-chain OPAL accuracy across all 4 models (±SD across modes) and per-round trajectory")
     add_fitted_pic(s7, f"{FIG_DIR}/fig3_accuracy_and_decay.png", 0.45, 1.15, 12.43, 5.25)
     add_takeaway_strip(
         s7,
-        "Takeaway: Instrumentation preserves greedy accuracy (≤1.0 pp SD on top 3 models). Qwen 3.8 leads (76.6% row / 48.9% chain*); all models collapse to 4.2%–14.4% in Round 4.",
+        "Takeaway: All 4 models 418/418 complete. Instrumentation preserves greedy accuracy (≤1.0 pp SD on top 3 models); Qwen 3.8 leads (75.6% row / 43.1% chain) while all models collapse to 4.1%–9.8% in Round 4.",
     )
 
     # --- Slide 8: Span-Level Attribution ---
     s8 = prs.slides.add_slide(blank)
     add_slide_header(s8, "Span-Level Attention Attribution Across Structured Evidence",
-                     "Median prompt attention mass per evidence category (1,521 verified bundles, 152.4 GB)")
+                     "Median prompt attention mass per evidence category (1,724 unique verified clean bundles, 160.0 GB)")
     add_fitted_pic(s8, f"{FIG_DIR}/fig4_evidence_attention.png", 0.55, 1.15, 12.23, 5.25)
     add_takeaway_strip(
         s8,
-        "Takeaway: Qwen 3.8, Qwen 3.5, and Nemotron direct 75%–85% of evidence attention to Database & Statistical tables; Granite diffuses attention (~28%), matching its 23.3% truncation rate.",
+        "Takeaway: Qwen 3.8, Qwen 3.5, and Nemotron direct 75%–85% of evidence attention to Database & Statistical tables; Granite diffuses attention (~28%), matching its 21.9% truncation rate.",
     )
 
     # --- Slide 9: Dedicated SPOTTER-AI Control-Plane Model & Active Queue ---
@@ -697,10 +695,10 @@ def build_pptx():
             "Training regimes to evaluate: Supervised fine-tuning (SFT) vs. RL for calibrated decisions (e.g., RLCD) or SFT → RL over control policies (allow / re-verify / quarantine / escalate).",
         ]),
         ("2. Live Milestones & Active Polaris Queue (98.7% Free)", R_TEAL, [
-            "Complete 5-arm Granite v0.2.0 sweep verified: 1%/10%/25%/100% flat at 1.017×–1.020× (85× storage scaling) + 40-layer diagnostics cut from 2.34× to 1.042×.",
-            "Paired 4×A100 TP=4 scaling (8100038 + 8100744) verified: v0.2.0 runs 1.83× faster than v0.1.0 on Qwen 3.8 (1.039× vs 1.881×; −11.9 GB VRAM) and 1.71× faster on Granite (1.090× vs 1.879×).",
-            "RUNNING NOW (20 nodes / 80 A100s on v0.2.0): Phase 1 bis Qwen 3.8 (8089661, >131/203 delta chains) & Phase 2 Granite poisoning (8091576, schema 40/40 done, floor_raise >64).",
-            "Queued: Phase 2 Nemotron/Qwen 3.5/Qwen 3.8 (8091577–79) & 10-node full v0.2.0 overhead confirmation (8099481–82; 24,670 / 25,000 Polaris NH free).",
+            "Phase 1 + Phase 1 bis 100% COMPLETE (418/418 chains × 4 models; 1,724 unique clean bundles, 160.0 GB) after 8089661 finished Qwen 3.8's 203 delta chains in 58 min on v0.2.0.",
+            "Complete 5-arm Granite v0.2.0 sweep + paired 4×A100 TP=4 scaling (8100038 + 8100744) verified: v0.2.0 runs 1.71×–1.83× faster than v0.1.0 at TP=4 (−11.9 GB VRAM on Qwen 3.8).",
+            "RUNNING NOW (20 nodes / 80 A100s on v0.2.0): Phase 2 Granite poisoning (8091576, >136 bundles) & Phase 2 Nemotron poisoning (8091577, just started).",
+            "Queued: Phase 2 Qwen 3.5 & Qwen 3.8 (8091578–79) + 10-node full v0.2.0 overhead confirmation (8099481–82; 24,668.4 / 25,000 Polaris NH free).",
         ]),
     ]
     for ci, (hdr, col_rgb, items) in enumerate(cols):

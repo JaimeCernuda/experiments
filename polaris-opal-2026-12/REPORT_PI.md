@@ -9,7 +9,7 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 - **Workflow provenance alone is essentially free:** 0.0% decode throughput loss, +0.0 GB VRAM, ≤0.6 ms TTFT delta, and 1.01×–1.09× end-to-end wall time (~34 KB/round across 27 MongoDB records).
 - **v0.1.0 → v0.2.0 decode overhead breakthrough (all 4 models live-verified on Polaris A100s):** Replacing per-token synchronous attention capture (**v0.1.0**: `1.34×–2.54×` ITL, `+5.1 to +15.1 ms/tok`) with preallocated GPU query staging, a 2-D tiled Tensor-Core Triton kernel (`41×–790×` faster on A100), 64×-amortized TP NCCL reductions, and KV block-pinning (**v0.2.0**) cuts decode ITL overhead to **`1.014×–1.051×` (`+0.24 to +0.34 ms/tok`)** and cuts extra GPU memory by **4.2×–7.0×** with zero dropped, unscored, or non-finite steps.
 - **Attention-capture methods across live TP=1, TP=2, and 4×A100 TP=4:** Systematic comparison of four architectural methods proves why batched asynchronous KV-connector capture (**v0.2.0**) is optimal across single-GPU and multi-GPU tensor-parallel serving, maintaining sub-millisecond overhead even at **TP=4** (`+0.55 ms/tok` / `1.039×` on Qwen 3.8 27B; `+0.59 ms/tok` / `1.090×` on 151 tok/s Granite 4.2 8B).
-- **Reasoning fidelity & dedicated SPOTTER-AI control-plane outlook:** Instrumentation preserves greedy OPAL accuracy (1,521 verified bundles, 152.4 GB archived on Eagle). Paired clean + Phase-2 poisoned provenance/attention traces are designed to train CLIO's own dedicated control-plane model (evaluating BERT-style encoders/autoencoders vs. Jev-style calibrated discriminative "System One" models under SFT and/or RL).
+- **Reasoning fidelity & dedicated SPOTTER-AI control-plane outlook:** Instrumentation preserves greedy OPAL accuracy across the complete 418-chain clean benchmark for all four models (**1,724 unique verified bundles, 160.0 GB** archived on Eagle). Paired clean + Phase-2 poisoned provenance/attention traces are designed to train CLIO's own dedicated control-plane model (evaluating BERT-style encoders/autoencoders vs. Jev-style calibrated discriminative "System One" models under SFT and/or RL).
 
 ---
 
@@ -58,10 +58,10 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 
 | Model | Chains | Per-Round Acc. (±SD) | Full-Chain Acc. (±SD) | Wrong Answer | Length Truncated | Format Error |
 |---|---:|---:|---:|---:|---:|---:|
-| **Qwen 3.8 27B (Dense)*** | 228 / 418 | 76.6% ± 1.0% | 48.9% ± 1.0% | 20.1% | 2.8% | 0.0% |
-| **Qwen 3.5 35B-A3B (MoE)** | 418 / 418 | 63.4% ± 0.6% | 21.8% ± 2.2% | 26.8% | 6.3% | 0.0% |
-| **Granite 4.2 8B (Dense)** | 418 / 418 | 47.5% ± 0.3% | 10.5% ± 0.0% | 27.2% | 23.3% | 0.4% |
-| **Nemotron 3.5 30B (Hybrid)** | 418 / 418 | 23.2% ± 2.4% | 3.1% ± 0.3% | 66.9% | 7.9% | 0.3% |
+| **Qwen 3.8 27B (Dense)** | 418 / 418 | **75.6% ± 1.0%** | **43.1% ± 1.0%** | 16.6% | 2.3% | 5.6% |
+| **Qwen 3.5 35B-A3B (MoE)** | 418 / 418 | 63.4% ± 0.6% | 21.8% ± 2.2% | 31.1% | 5.6% | 0.0% |
+| **Granite 4.2 8B (Dense)** | 418 / 418 | 47.5% ± 0.3% | 10.5% ± 0.0% | 29.9% | 21.9% | 0.7% |
+| **Nemotron 3.5 30B (Hybrid)** | 418 / 418 | 23.2% ± 2.4% | 3.1% ± 0.3% | 59.2% | 8.3% | 9.3% |
 
 ![Span-Level Evidence Attention](figures/fig4_evidence_attention.png)
 
@@ -74,4 +74,4 @@ The clean + Phase-2 poisoned provenance and v0.2.0 attention trace archive is de
 - **BERT-style masked encoder / autoencoder:** Fine-tuned (supervised or contrastive) on structured Flowcept provenance graphs + span-level attention profiles for millisecond anomaly/poisoning scoring and compact state representations.
 - **Jev-style calibrated discriminative ("System One") model:** A non-generative transformer returning typed control-plane decisions (*allow, re-verify tool, quarantine span, escalate*) with calibrated probability and confidence scores consumed directly by CLIO, trained via supervised fine-tuning (SFT) and/or reinforcement learning for calibrated decisions (e.g., RLCD) or SFT → RL over control policies.
 
-**Active Polaris Queue (24,670 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, the full 5-arm Granite sweep (`8099239`, `8099815`, `8100461`) and paired 4×A100 TP=4 `v0.1.0` vs. `v0.2.0` scaling (`8100038`, `8100744`) are complete and verified. **Currently running (20 nodes / 80 A100s):** Qwen 3.8 remaining 203 Phase 1 bis delta chains (`8089661`) and Phase 2 Granite poisoning (`8091576`). Queued: Phase 2 Nemotron/Qwen 3.5/Qwen 3.8 (`8091577–8091579`) and 10-node full overhead confirmation (`8099481–8099482`).
+**Active Polaris Queue (24,668.4 / 25,000 NH remaining — 98.7%):** Phase 1 + Phase 1 bis (418/418 across all 4 models; 1,724 unique clean bundles, 160.0 GB), the full 5-arm Granite sweep (`8099239`, `8099815`, `8100461`), and paired 4×A100 TP=4 scaling (`8100038`, `8100744`) are 100% complete. **Currently running (20 nodes / 80 A100s on v0.2.0):** Phase 2 Granite poisoning (`8091576`) and Phase 2 Nemotron poisoning (`8091577`). Queued: Phase 2 Qwen 3.5/Qwen 3.8 (`8091578–8091579`) and 10-node full overhead confirmation (`8099481–8099482`).

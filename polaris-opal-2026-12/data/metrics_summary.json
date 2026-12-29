@@ -2048,7 +2048,104 @@
     },
     "phase1_bis_418": {
       "qwen3.8-27b": {
-        "status": "queued"
+        "status": "done",
+        "chains_scored": 418,
+        "rows_scored": 1256,
+        "row_accuracy": 0.755573,
+        "chain_accuracy": 0.430622,
+        "chains_all_correct": 180,
+        "verdicts": {
+          "correct": 949,
+          "wrong": 208,
+          "format_error": 70,
+          "truncated": 29
+        },
+        "by_round": {
+          "1": {
+            "correct": 379,
+            "total": 418,
+            "accuracy": 0.906699
+          },
+          "2": {
+            "correct": 286,
+            "total": 418,
+            "accuracy": 0.684211
+          },
+          "3": {
+            "correct": 272,
+            "total": 298,
+            "accuracy": 0.912752
+          },
+          "4": {
+            "correct": 12,
+            "total": 122,
+            "accuracy": 0.098361
+          }
+        },
+        "by_template": {
+          "1": {
+            "correct": 81,
+            "total": 92,
+            "accuracy": 0.880435
+          },
+          "2": {
+            "correct": 117,
+            "total": 240,
+            "accuracy": 0.4875
+          },
+          "3": {
+            "correct": 66,
+            "total": 69,
+            "accuracy": 0.956522
+          },
+          "4": {
+            "correct": 204,
+            "total": 204,
+            "accuracy": 1.0
+          },
+          "5": {
+            "correct": 230,
+            "total": 240,
+            "accuracy": 0.958333
+          },
+          "6": {
+            "correct": 10,
+            "total": 15,
+            "accuracy": 0.666667
+          },
+          "7": {
+            "correct": 241,
+            "total": 396,
+            "accuracy": 0.608586
+          }
+        },
+        "majority_baseline": {
+          "overall_correct": 423,
+          "overall_total": 1256,
+          "overall_accuracy": 0.336783,
+          "by_round": {
+            "1": {
+              "correct": 143,
+              "total": 418,
+              "accuracy": 0.342105
+            },
+            "2": {
+              "correct": 150,
+              "total": 418,
+              "accuracy": 0.358852
+            },
+            "3": {
+              "correct": 95,
+              "total": 298,
+              "accuracy": 0.318792
+            },
+            "4": {
+              "correct": 35,
+              "total": 122,
+              "accuracy": 0.286885
+            }
+          }
+        }
       },
       "qwen3.5-35b-a3b-fp8": {
         "status": "done",
@@ -2384,14 +2481,14 @@
     },
     "phase1_bis_418": {
       "qwen3.8-27b": {
-        "chains_total": 0,
-        "delta_chains": 0,
-        "delta_capture_files": 0,
-        "delta_capture_gb": 0.0,
-        "reused_chains": 0,
-        "new_delta_chains": 0,
-        "new_delta_captures": 0,
-        "new_delta_capture_gb": 0.0
+        "chains_total": 418,
+        "delta_chains": 203,
+        "delta_capture_files": 575,
+        "delta_capture_gb": 7.56,
+        "reused_chains": 215,
+        "new_delta_chains": 203,
+        "new_delta_captures": 575,
+        "new_delta_capture_gb": 7.56
       },
       "qwen3.5-35b-a3b-fp8": {
         "chains_total": 418,
@@ -2427,9 +2524,9 @@
     "unique_archive": {
       "per_model": {
         "qwen3.8-27b": {
-          "unique_chains": 228,
-          "unique_captures": 650,
-          "capture_gb": 8.66
+          "unique_chains": 431,
+          "unique_captures": 1225,
+          "capture_gb": 16.22
         },
         "qwen3.5-35b-a3b-fp8": {
           "unique_chains": 431,
@@ -2447,9 +2544,9 @@
           "capture_gb": 49.44
         }
       },
-      "total_unique_chains": 1521,
-      "total_unique_captures": 4426,
-      "total_capture_gb": 152.43
+      "total_unique_chains": 1724,
+      "total_unique_captures": 5001,
+      "total_capture_gb": 159.99
     }
   },
   "phase2_design": {

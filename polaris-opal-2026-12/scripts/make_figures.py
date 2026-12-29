@@ -419,11 +419,7 @@ def make_fig3():
         ax1.text(x[i] + w / 2 + 0.05, ch_vals[i] + ch_sds[i] + 1.5, c_txt,
                  ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#1B4D4A")
 
-    # Small clear note on Qwen 3.8 partial suite (n=228/418)
-    ax1.text(x[0], 86.5, "* n=228/418\n(190 queued)", ha="center", va="bottom",
-             fontsize=7.3, color=C_RUST, fontweight="bold")
-
-    mb = D["accuracy"]["phase1_228"]["qwen3.8-27b"]["D"]["majority_baseline"]["overall_accuracy"] * 100.0
+    mb = D["accuracy"]["phase1_bis_418"]["qwen3.8-27b"]["majority_baseline"]["overall_accuracy"] * 100.0
     ax1.axhline(mb, color="#64748B", linestyle="--", linewidth=1.1, zorder=1)
     ax1.text(x[-1] + w + 0.08, mb + 1.5, f"Majority baseline ({mb:.1f}%)",
              ha="right", va="bottom", fontsize=7.8, style="italic", color="#475569")
@@ -431,12 +427,12 @@ def make_fig3():
     ax1.set_xticks(x)
     ax1.set_xticklabels(SHORT_LABELS, fontsize=8.3)
     ax1.set_ylabel("Accuracy (%)")
-    ax1.set_ylim(0, 99)
+    ax1.set_ylim(0, 96)
     ax1.yaxis.grid(True)
     ax1.set_axisbelow(True)
-    ax1.set_title("(a) Overall OPAL Accuracy (Pooled Across Modes)", pad=9)
+    ax1.set_title("(a) Full 418-Chain OPAL Accuracy (±SD across modes)", pad=9)
 
-    # Panel (b): Multi-Round Accuracy Trajectory (R1 -> R4)
+    # Panel (b): Multi-Round Accuracy Trajectory (R1 -> R4) across the full 418-chain suite
     rounds = ["1", "2", "3", "4"]
     rx = np.arange(1, 5)
     markers = {
@@ -445,28 +441,23 @@ def make_fig3():
         "granite-4.2-8b": "^",
         "nemotron-3.5-lightning-30b-a3b": "D",
     }
-    round_ns = [D["accuracy"]["phase1_228"]["qwen3.8-27b"]["D"]["by_round"][r]["total"] for r in rounds]
+    round_ns = [D["accuracy"]["phase1_bis_418"]["qwen3.8-27b"]["by_round"][r]["total"] for r in rounds]
 
     for m in MODELS:
         mid = m["id"]
-        # Average A and D per-round accuracy on the common 228 chains for clean apples-to-apples curve
-        ra = D["accuracy"]["phase1_228"][mid]["A"]["by_round"]
-        rd = D["accuracy"]["phase1_228"][mid]["D"]["by_round"]
-        ys = [0.5 * (ra[r]["accuracy"] + rd[r]["accuracy"]) * 100.0 for r in rounds]
+        rd = D["accuracy"]["phase1_bis_418"][mid]["by_round"]
+        ys = [rd[r]["accuracy"] * 100.0 for r in rounds]
         ax2.plot(rx, ys, marker=markers[mid], markersize=6.8, linewidth=2.1,
                  color=MODEL_COLORS[mid], label=m["label"])
 
-    # Clean non-overlapping Round 4 labels
-    ax2.annotate("14.4% (Qwen 3.8)", xy=(4.0, 14.4), xytext=(4.15, 25.5),
+    # Clean non-overlapping Round 4 labels (full 418-chain suite, n=122 Round-4 rows)
+    ax2.annotate("9.8% (Qwen 3.8 & 3.5)", xy=(4.0, 9.84), xytext=(4.18, 22.0),
                  fontsize=7.6, fontweight="bold", color=MODEL_COLORS["qwen3.8-27b"], va="center",
                  arrowprops=dict(arrowstyle="-", color=MODEL_COLORS["qwen3.8-27b"], lw=0.75))
-    ax2.annotate("13.6% (Qwen 3.5)", xy=(4.0, 13.6), xytext=(4.15, 15.2),
-                 fontsize=7.6, fontweight="bold", color=MODEL_COLORS["qwen3.5-35b-a3b-fp8"], va="center",
-                 arrowprops=dict(arrowstyle="-", color=MODEL_COLORS["qwen3.5-35b-a3b-fp8"], lw=0.75))
-    ax2.annotate("5.9% (Nemotron)", xy=(4.0, 5.9), xytext=(4.15, 7.6),
+    ax2.annotate("4.9% (Nemotron)", xy=(4.0, 4.92), xytext=(4.18, 11.0),
                  fontsize=7.6, fontweight="bold", color=MODEL_COLORS["nemotron-3.5-lightning-30b-a3b"], va="center",
                  arrowprops=dict(arrowstyle="-", color=MODEL_COLORS["nemotron-3.5-lightning-30b-a3b"], lw=0.75))
-    ax2.annotate("4.2% (Granite)", xy=(4.0, 4.2), xytext=(4.15, 1.5),
+    ax2.annotate("4.1% (Granite)", xy=(4.0, 4.10), xytext=(4.18, 2.5),
                  fontsize=7.6, fontweight="bold", color=MODEL_COLORS["granite-4.2-8b"], va="center",
                  arrowprops=dict(arrowstyle="-", color=MODEL_COLORS["granite-4.2-8b"], lw=0.75))
 
@@ -480,13 +471,12 @@ def make_fig3():
     ax2.set_ylim(0, 100)
     ax2.yaxis.grid(True)
     ax2.set_axisbelow(True)
-    ax2.set_title("(b) Accuracy Decay Across Conversation Rounds", pad=9)
+    ax2.set_title("(b) Accuracy Decay Across Conversation Rounds (418 Chains)", pad=9)
 
-    # Separate clean legends under each panel
+    # Separate clean legends under each panel (zero partial-suite hatching needed!)
     h1, l1 = ax1.get_legend_handles_labels()
-    h1.append(mpatches.Patch(facecolor="#E2E8F0", edgecolor="#0F172A", hatch="///", label="Partial suite (*)"))
     ax1.legend(handles=h1, loc="upper center", bbox_to_anchor=(0.5, -0.17),
-               ncol=2, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=7.9)
+               ncol=1, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=7.9)
     ax2.legend(loc="upper center", bbox_to_anchor=(0.45, -0.17),
                ncol=2, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=7.9)
 
