@@ -177,63 +177,57 @@ def make_fig1():
 # ==============================================================================
 def make_fig2():
     gr = D["overhead"]["granite-4.2-8b"]
-    base_gpu = gr["A_start"]["gpu_gb_max"]
-
+    sw = D["overhead_v2_granite_sweep"]
     specs = [
-        ("D_top1", "1%\nRetention", False),
-        ("D", "10%\n(Default)", True),
-        ("D_top25", "25%\nRetention", False),
-        ("D_top100", "100%\nRetention", True),
-        ("D_layer_stats", "10% +\nLayer Diag.", True),
+        ("D_top1", "1%\nRetention\n(1.018×)"),
+        ("D", "10%\nDefault\n(1.020×)"),
+        ("D_top25", "25%\nRetention\n(1.020×)"),
+        ("D_top100", "100%\nRetention\n(1.017×)"),
+        ("D_layer_stats", "10% +\nLayer Diag.\n(1.042×)"),
     ]
 
     x = np.arange(len(specs))
     labels = [s[1] for s in specs]
-    is_done = [s[2] for s in specs]
-    mb = [gr[s[0]]["capture_mb_med"] for s in specs]
-    dvram = [max(0.05, gr[s[0]]["gpu_gb_max"] - base_gpu) for s in specs]
-    v1_wall = [gr[s[0]]["paired_wall_ratio_med"] for s in specs]
-    v1_lo = [max(0.0, gr[s[0]]["paired_wall_ratio_med"] - gr[s[0]]["paired_wall_ratio_ci"][0]) for s in specs]
-    v1_hi = [max(0.0, gr[s[0]]["paired_wall_ratio_ci"][1] - gr[s[0]]["paired_wall_ratio_med"]) for s in specs]
+    mb = [sw[s[0]]["capture_mb_med"] for s in specs]
+    dvram = [sw[s[0]]["extra_vram_gb"] for s in specs]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 4.55))
-    fig.subplots_adjust(wspace=0.40, bottom=0.24)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 4.65))
+    fig.subplots_adjust(wspace=0.40, bottom=0.25)
 
-    # Panel (a): Storage Footprint (MB/round, log scale) + Extra GPU VRAM (Granite retention sweep)
+    # Panel (a): Storage Footprint (MB/round, log scale) + Extra GPU VRAM (Live v0.2.0 Granite sweep)
     w = 0.36
     for i in range(len(specs)):
-        hatch = "" if is_done[i] else "///"
         col_mb = C_TEAL if i < 4 else C_NAVY
         ax1.bar(x[i] - w / 2, mb[i], width=w * 0.92, color=col_mb,
-                edgecolor="#1E293B", linewidth=0.75, hatch=hatch, alpha=0.92 if is_done[i] else 0.72)
+                edgecolor="#1E293B", linewidth=0.75, alpha=0.92)
         ax1.text(x[i] - w / 2, mb[i] * 1.22, f"{mb[i]:.1f}" if mb[i] < 100 else f"{mb[i]:.0f}",
                  ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=col_mb)
 
     ax1.set_yscale("log")
-    ax1.set_ylim(1.0, 900.0)
+    ax1.set_ylim(1.0, 1600.0)
     ax1.set_ylabel("Capture Artifact Size (MB / round, log)", color=C_TEAL)
     ax1.tick_params(axis="y", labelcolor=C_TEAL)
     ax1.yaxis.grid(True)
     ax1.set_axisbelow(True)
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels, fontsize=8.4)
-    ax1.set_title("(a) Orthogonal Storage & VRAM Control (Granite 4.2 8B)", pad=9)
+    ax1.set_xticklabels(labels, fontsize=8.0)
+    ax1.set_title("(a) Live v0.2.0 Storage & VRAM Sweep (Granite 4.2 8B)", pad=9)
 
     ax1r = ax1.twinx()
     ax1r.spines["top"].set_visible(False)
     ax1r.spines["right"].set_color(C_AMBER)
     for i in range(len(specs)):
-        hatch = "" if is_done[i] else "///"
         ax1r.bar(x[i] + w / 2, dvram[i], width=w * 0.84, color=C_AMBER,
-                 edgecolor="#5A3306", linewidth=0.75, hatch=hatch, alpha=0.90 if is_done[i] else 0.68)
-        ax1r.text(x[i] + w / 2 + 0.04, dvram[i] + 0.14, f"+{dvram[i]:.1f}G",
-                  ha="center", va="bottom", fontsize=7.3, fontweight="bold", color="#7C4408")
-    ax1r.set_ylim(0, 6.2)
-    ax1r.set_ylabel("Extra GPU Memory (+GB)", color="#7C4408")
+                 edgecolor="#5A3306", linewidth=0.75, alpha=0.90)
+        ax1r.text(x[i] + w / 2 + 0.04, dvram[i] + 0.14, f"+{dvram[i]:.2f}G",
+                  ha="center", va="bottom", fontsize=7.1, fontweight="bold", color="#7C4408")
+    ax1r.set_ylim(0, 5.2)
+    ax1r.set_ylabel("v0.2.0 Extra GPU Memory (+GB)", color="#7C4408")
     ax1r.tick_params(axis="y", labelcolor="#7C4408")
 
-    ax1.annotate("84× storage reduction\n(100% → 1%)", xy=(0 - w / 2, 6.2), xytext=(0.45, 220),
-                 fontsize=8.0, fontweight="bold", color=C_INK,
+    ax1.annotate("85× storage scaling (100% → 1%)\nat flat 1.017×–1.020× decode ITL",
+                 xy=(0 - w / 2, 6.2), xytext=(-0.25, 540),
+                 fontsize=7.6, fontweight="bold", color=C_INK,
                  arrowprops=dict(arrowstyle="->", color=C_INK, lw=0.9, connectionstyle="arc3,rad=0.18"),
                  bbox=dict(boxstyle="round,pad=0.22", fc="#F8FAFC", ec="#CBD5E1", lw=0.7))
 
@@ -269,9 +263,9 @@ def make_fig2():
 
     legend_handles = [
         mpatches.Patch(facecolor=C_TEAL, edgecolor="#1E293B", label="Artifact Size (a) / v0.2.0 Extra VRAM (b)"),
-        mpatches.Patch(facecolor=C_AMBER, edgecolor="#5A3306", label="Granite Extra VRAM vs. Retention (a)"),
+        mpatches.Patch(facecolor=C_NAVY, edgecolor="#1E293B", label="10% + 40-Layer Diagnostics Artifact Size (a)"),
+        mpatches.Patch(facecolor=C_AMBER, edgecolor="#5A3306", label="Granite v0.2.0 Extra VRAM vs. Retention (a)"),
         mpatches.Patch(facecolor=C_RUST, edgecolor="#6E1E1E", alpha=0.88, label="v0.1.0 Extra VRAM (b)"),
-        mpatches.Patch(facecolor="#E2E8F0", edgecolor="#0F172A", hatch="///", label="Queued v0.2.0 Granite Sweep Configurations"),
     ]
     fig.legend(handles=legend_handles, loc="lower center", bbox_to_anchor=(0.5, 0.01),
                ncol=2, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.0)

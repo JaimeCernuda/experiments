@@ -26,9 +26,12 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 
 ![Retention & VRAM](figures/fig2_retention_tradeoff.png)
 
-- **Granite 4.2 8B v0.2.0 retention & diagnostic verification (`8099815`, n=25 paired rounds):**
-  - `D_top100` (100% full prompt retention): **`1.340×` (`48.3 tok/s`, `+5.20 ms/tok`) → `1.017×` [1.015, 1.026] (`63.1 tok/s`, `+0.35 ms/tok`)**
-  - `D_layer_stats` (10% + 40-layer per-head diagnostics): **`2.337×` (`27.7 tok/s`, `+20.63 ms/tok`) → `1.042×` [1.031, 1.097] (`62.1 tok/s`, `+0.60 ms/tok` — 34× hook speedup)**
+- **Complete 5-arm Granite 4.2 8B v0.2.0 retention & diagnostic verification (`8099239`, `8099815`, `8100461`, n=24–25 paired rounds each):**
+  - `D_top1` (1% retention): **`1.018×` [1.012, 1.026] (`63.2 tok/s`, `+0.27 ms/tok`, `3.37 MB/rnd`, `+0.57 GB` VRAM)**
+  - `D` (10% default): **`1.020×` [1.015, 1.028] (`63.4 tok/s`, `+0.32 ms/tok`, `28.60 MB/rnd`, `+0.95 GB` VRAM)**
+  - `D_top25` (25% retention): **`1.020×` [1.015, 1.033] (`63.1 tok/s`, `+0.33 ms/tok`, `71.66 MB/rnd`, `+1.77 GB` VRAM)**
+  - `D_top100` (100% full retention): **`1.340×` (`48.3 tok/s`) → `1.017×` [1.012, 1.025] (`63.1 tok/s`, `+0.24 ms/tok`, `286.46 MB/rnd`, `+3.46 GB` VRAM)**
+  - `D_layer_stats` (10% + 40-layer per-head diagnostics): **`2.337×` (`27.7 tok/s`) → `1.042×` [1.029, 1.096] (`62.1 tok/s`, `+0.65 ms/tok`, `62.39 MB/rnd`, `+1.35 GB` VRAM)**
 
 ---
 
@@ -71,4 +74,4 @@ The clean + Phase-2 poisoned provenance and v0.2.0 attention trace archive is de
 - **BERT-style masked encoder / autoencoder:** Fine-tuned (supervised or contrastive) on structured Flowcept provenance graphs + span-level attention profiles for millisecond anomaly/poisoning scoring and compact state representations.
 - **Jev-style calibrated discriminative ("System One") model:** A non-generative transformer returning typed control-plane decisions (*allow, re-verify tool, quarantine span, escalate*) with calibrated probability and confidence scores consumed directly by CLIO, trained via supervised fine-tuning (SFT) and/or reinforcement learning for calibrated decisions (e.g., RLCD) or SFT → RL over control policies.
 
-**Active Polaris Queue (24,674.0 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, `8099815` (`D_layer_stats` + `D_top100`) and `8100038` (4×A100 TP=4 scaling) are complete and verified. Queued jobs cover Granite v0.2.0 1%/25% retention (`8100461`), 10-node full overhead confirmation (`8099482`, `8099481`), Qwen 3.8 remaining 190 OPAL chains (`8089661`), and all four Phase 2 poisoning runs (`8091576–8091579`).
+**Active Polaris Queue (24,672.2 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, the full 5-arm Granite sweep (`8099239`, `8099815`, `8100461`) and 4×A100 TP=4 scaling (`8100038`) are complete and verified. Queued jobs cover the TP=4 `v0.1.0` comparison (`8100744`), 10-node full overhead confirmation (`8099482`, `8099481`), Qwen 3.8 remaining 190 OPAL chains (`8089661`), and all four Phase 2 poisoning runs (`8091576–8091579`).

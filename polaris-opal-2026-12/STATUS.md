@@ -1,15 +1,18 @@
 # OPAL Extended Benchmark 2026-12 — Status
 
-- **Updated:** 2026-12-29 06:00 UTC
+- **Updated:** 2026-12-29 07:50 UTC
+- **Complete 5-Arm Granite v0.2.0 Retention & Diagnostic Sweep LIVE-VERIFIED (`8099239`, `8099815`, `8100461`, n=24–25 paired rounds each):**
+  - `D_top1` (1%): **`1.018×` [1.012, 1.026] (`+0.27 ms/tok`, `3.37 MB/rnd`, `+0.57 GB` VRAM)**
+  - `D` (10%): **`1.020×` [1.015, 1.028] (`+0.32 ms/tok`, `28.60 MB/rnd`, `+0.95 GB` VRAM)**
+  - `D_top25` (25%): **`1.020×` [1.015, 1.033] (`+0.33 ms/tok`, `71.66 MB/rnd`, `+1.77 GB` VRAM)**
+  - `D_top100` (100%): v0.1.0 `1.340×` → **`1.017×` [1.012, 1.025] (`+0.24 ms/tok`, `286.46 MB/rnd`, `+3.46 GB` VRAM)**
+  - `D_layer_stats` (10% + 40L diag): v0.1.0 `2.337×` → **`1.042×` [1.029, 1.096] (`+0.65 ms/tok`, `62.39 MB/rnd`, `+1.35 GB` VRAM)**
 - **4×A100 TP=4 Scaling LIVE-VERIFIED (`8100038`, 100% smoke pass + SafeTensors + Flowcept):**
   - `qwen3.8-27b` (TP=4, `24Q/4KV`, n=29 paired): `A_base` `70.87 tok/s` → **v0.2.0 `68.11 tok/s` (`1.039×` [1.035, 1.047], `+0.55 ms/tok`, `+2.79 GB` total / ~0.70 GB/GPU)**; identical TP=4 smoke prompt took `25.2 s` on v0.1.0 vs. `13.3 s` on v0.2.0 (**1.89× slower**).
   - `granite-4.2-8b` (TP=4, `32Q/8KV`, n=23 paired): `A_base` `151.05 tok/s` → **v0.2.0 `138.85 tok/s` (`1.090×` [1.087, 1.098], `+0.59 ms/tok`, `+6.39 GB` med total)**.
-- **Granite v0.2.0 `D_layer_stats` & `D_top100` LIVE-VERIFIED (`8099815`, n=25 paired rounds each):**
-  - `D_layer_stats` (10% + 40-layer per-head diagnostics): v0.1.0 `2.337×` (`+20.63 ms/tok`) → **v0.2.0 `1.042×` [1.031, 1.097] (`+0.60 ms/tok`, 34× lower hook latency)**
-  - `D_top100` (100% full retention): v0.1.0 `1.340×` (`+5.20 ms/tok`) → **v0.2.0 `1.017×` [1.015, 1.026] (`+0.35 ms/tok`)**
-- **Queued Granite `D_top1`/`D_top25` (`8100461`, `debug`, 2n × 1h)** + 10-node v0.2.0 confirmation (`8099482`, `8099481`) + Phase 1 bis Qwen 3.8 (`8089661`) + Phase 2 (`8091576–79`).
+- **Queued TP=4 v0.1.0 companion (`8100744`, `debug`, 2n × 1h)** + 10-node v0.2.0 confirmation (`8099482`, `8099481`) + Phase 1 bis Qwen 3.8 (`8089661`) + Phase 2 (`8091576–79`).
 - **Host:** `polaris-login-02`
-- **Allocation:** `SPOTTER-AI` (17499 / 17507) — **24,674.0** node-hours remaining, **326.0** spent across 72 jobs (10% floor = **2,500.0** node-hours)
+- **Allocation:** `SPOTTER-AI` (17499 / 17507) — **24,672.2** node-hours remaining, **327.8** spent across 73 jobs (10% floor = **2,500.0** node-hours)
 - **Root:** `/lus/eagle/projects/SPOTTER-AI/jcernuda/clio-opal-2026-12` (`508G / 2.0T` Eagle used, `1.6T` free; Phase 1 + P1bis bundles = `137G`, HF models = `165G`)
 - **Benchmark CSVs:**
   - Phase 1 (228 chains / 683 rows): `$ROOT/operator/spotter-ai-opal.csv` (verified sha256 `f76f3fecb543c9295b127891af8add5b951b0458c548af7a0d5fbfbdc3c7915c`)

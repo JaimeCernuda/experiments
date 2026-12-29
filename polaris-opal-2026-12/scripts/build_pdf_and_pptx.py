@@ -248,24 +248,24 @@ def build_pdf():
 
     story.append(Paragraph("2.2 Storage Compression and Preallocated Ring-Buffer Memory Savings", s_h2))
     story.append(Paragraph(
-        "Sweeping prompt-token retention on Granite 4.2 8B from 100% to 1% scales SafeTensors storage cleanly by <b>84&times;</b> "
-        "(280.1 down to 3.3 MB/round) and extra GPU memory by 46&times; (+4.6 to +0.1 GB, Figure 2a). Under v0.1.0, latency remained flat "
-        "at 1.30&times;&ndash;1.34&times; across all retention ratios and spiked to <b>2.34&times;</b> (+20.6 ms/tok) under per-layer diagnostics "
-        "due to 40 <font name='Courier' size='8.3'>float(lmax.sum())</font> GPU&rarr;CPU syncs/token. Live v0.2.0 verification on Granite "
-        "eliminates both penalties: <b>100% full retention (<font name='Courier' size='8.3'>D_top100</font>) drops from 1.340&times; to "
-        "1.017&times; [1.015, 1.026] (+0.35 ms/tok)</b>, and <b>per-layer diagnostics (<font name='Courier' size='8.3'>D_layer_stats</font>) "
-        "drop from 2.337&times; to 1.042&times; [1.031, 1.097] (+0.60 ms/tok&mdash;a 34&times; hook speedup)</b>. "
+        "Sweeping prompt-token retention on Granite 4.2 8B from 100% down to 1% under live <b>v0.2.0</b> scales SafeTensors storage cleanly by "
+        "<b>85&times;</b> (286.5 down to 3.4 MB/round) and extra GPU memory by 6.1&times; (+3.46 down to +0.57 GB, Figure 2a) while holding decode "
+        "ITL flat at <b>1.017&times;&ndash;1.020&times;</b> (+0.24 to +0.33 ms/tok across 1%, 10%, 25%, and 100%, n=24&ndash;25 paired rounds each). "
+        "Under v0.1.0, latency remained stuck at 1.30&times;&ndash;1.34&times; and spiked to <b>2.34&times;</b> (+20.6 ms/tok) under per-layer "
+        "diagnostics due to 40 <font name='Courier' size='8.3'>float(lmax.sum())</font> GPU&rarr;CPU syncs/token; v0.2.0 cuts "
+        "<b><font name='Courier' size='8.3'>D_layer_stats</font> to 1.042&times; [1.029, 1.096] (+0.65 ms/tok, +1.35 GB VRAM)</b>. "
         "Replacing per-layer <font name='Courier' size='8.3'>torch.empty</font> scratch allocations with a single preallocated GPU ring buffer "
         "in v0.2.0 further reduces peak extra VRAM by <b>4.2&times;&ndash;7.0&times;</b> across TP=2 deployments (Figure 2b), freeing 3.8&ndash;8.0 GB "
-        "per GPU for longer contexts or higher concurrency. Remaining 1%/25% v0.2.0 blocks are queued (*).",
+        "per GPU for longer contexts or higher concurrency.",
         s_body,
     ))
 
     story.append(KeepTogether([
         fit_image(f"{FIG_DIR}/fig2_retention_tradeoff.png", W, 2.50 * inch),
         Paragraph(
-            "<b>Figure 2.</b> Storage and memory scaling. (a) Retention ratio (1%&ndash;100%) on Granite 4.2 8B acts as an orthogonal 84&times; "
-            "storage compression knob (3.3&ndash;280 MB/round); hatched bars (*) mark queued v0.2.0 sweep completions. "
+            "<b>Figure 2.</b> Live v0.2.0 storage and memory scaling. (a) Full 5-point Granite 4.2 8B sweep (n=24&ndash;25 paired rounds each): "
+            "retention ratio (1%&ndash;100%) acts as an orthogonal 85&times; storage knob (3.4&ndash;286 MB/round) at flat 1.017&times;&ndash;1.020&times; ITL, "
+            "and 40-layer diagnostics drop from 2.34&times; to 1.042&times;. "
             "(b) Eliminating per-token scratch allocation in v0.2.0 cuts peak extra VRAM by 4.2&times;&ndash;7.0&times; across TP=2 models.",
             s_cap,
         ),
@@ -433,9 +433,9 @@ def build_pdf():
         story.append(Paragraph(b, s_item))
 
     story.append(Paragraph(
-        "<b>Active Polaris queue (98.7% allocation remaining; 24,674.0 / 25,000 NH).</b> Because v0.2.0 is now promoted as the default wheel, "
-        "all queued production runs automatically inherit the 1.014&times;&ndash;1.051&times; speedup: (1) remaining Granite v0.2.0 retention "
-        "sweeps (1% and 25%, <font name='Courier' size='8.3'>8100461</font>) and 10-node full overhead confirmation (<font name='Courier' size='8.3'>8099482</font>, <font name='Courier' size='8.3'>8099481</font>); "
+        "<b>Active Polaris queue (98.7% allocation remaining; 24,672.2 / 25,000 NH).</b> Because v0.2.0 is now promoted as the default wheel, "
+        "all queued production runs automatically inherit the 1.014&times;&ndash;1.051&times; speedup: (1) TP=4 v0.1.0 baseline comparison (<font name='Courier' size='8.3'>8100744</font>) "
+        "and 10-node full overhead confirmation (<font name='Courier' size='8.3'>8099482</font>, <font name='Courier' size='8.3'>8099481</font>); "
         "(2) Qwen 3.8's remaining 190 OPAL chains (<font name='Courier' size='8.3'>8089661</font>); and (3) the four-model Phase 2 adversarial poisoning dataset (<font name='Courier' size='8.3'>8091576&ndash;79</font>).",
         s_body,
     ))
@@ -695,10 +695,10 @@ def build_pptx():
             "Training regimes to evaluate: Supervised fine-tuning (SFT) vs. RL for calibrated decisions (e.g., RLCD) or SFT → RL over control policies (allow / re-verify / quarantine / escalate).",
         ]),
         ("2. Live Milestones & Active Polaris Queue (98.7% Free)", R_TEAL, [
-            "Promoted v0.2.0 default wheel: All 4 models verified at TP=1/TP=2 (1.014×–1.051× ITL, 4.2×–7.0× less VRAM) + Granite 100% (1.017×) & layer_stats (1.042×).",
+            "Complete 5-arm Granite v0.2.0 sweep verified: 1%/10%/25%/100% flat at 1.017×–1.020× (85× storage scaling) + 40-layer diagnostics cut from 2.34× to 1.042×.",
             "Live 4×A100 TP=4 scaling (8100038) verified: Qwen 3.8 27B 1.039× (+0.55 ms/tok, 68.1 tok/s, +2.79 GB) and Granite 8B 1.090× (+0.59 ms/tok, 138.9 tok/s).",
-            "Queued Granite v0.2.0 1%/25% sweep (8100461) & 10-node confirmation (8099482, 8099481) completing the full multi-block retention curve.",
-            "Queued Phase 1 bis (Qwen 3.8 remaining 190 chains, 8089661) & 4-model Phase 2 poisoning (8091576–79; 24,674.0 / 25,000 Polaris NH remaining).",
+            "Queued TP=4 v0.1.0 companion (8100744) & 10-node full v0.2.0 overhead confirmation (8099482, 8099481).",
+            "Queued Phase 1 bis (Qwen 3.8 remaining 190 chains, 8089661) & 4-model Phase 2 poisoning (8091576–79; 24,672.2 / 25,000 Polaris NH remaining).",
         ]),
     ]
     for ci, (hdr, col_rgb, items) in enumerate(cols):

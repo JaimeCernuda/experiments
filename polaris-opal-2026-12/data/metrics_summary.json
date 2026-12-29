@@ -2774,53 +2774,70 @@
     }
   },
   "overhead_v2_granite_sweep": {
-    "D": {
-      "n": 24,
-      "v1_itl_ratio": 1.3396,
-      "v2_itl_ratio": 1.0207,
-      "v2_itl_ci": [
-        1.0153,
-        1.0286
+    "D_top1": {
+      "job_id": "8100461",
+      "n_paired": 25,
+      "itl_ratio": 1.0179,
+      "itl_ci": [
+        1.0123,
+        1.0263
       ],
-      "base_tps": 64.58,
-      "v1_tps": 48.69,
-      "v2_tps": 63.37,
-      "v1_hook_ms": 5.05,
-      "v2_hook_ms": 0.29,
-      "v1_extra_vram_gb": 1.1,
-      "v2_extra_vram_gb": 0.95
+      "itl_delta_ms": 0.267,
+      "decode_tps": 63.19,
+      "capture_mb_med": 3.37,
+      "extra_vram_gb": 0.57
+    },
+    "D": {
+      "job_id": "8099239",
+      "n_paired": 24,
+      "itl_ratio": 1.02,
+      "itl_ci": [
+        1.0147,
+        1.0275
+      ],
+      "itl_delta_ms": 0.317,
+      "decode_tps": 63.37,
+      "capture_mb_med": 28.6,
+      "extra_vram_gb": 0.95
+    },
+    "D_top25": {
+      "job_id": "8100461",
+      "n_paired": 25,
+      "itl_ratio": 1.0198,
+      "itl_ci": [
+        1.0153,
+        1.0327
+      ],
+      "itl_delta_ms": 0.331,
+      "decode_tps": 63.09,
+      "capture_mb_med": 71.66,
+      "extra_vram_gb": 1.77
     },
     "D_top100": {
-      "n": 25,
-      "v1_itl_ratio": 1.34,
-      "v2_itl_ratio": 1.0174,
-      "v2_itl_ci": [
-        1.015,
-        1.0262
+      "job_id": "8099815",
+      "n_paired": 25,
+      "itl_ratio": 1.0165,
+      "itl_ci": [
+        1.0117,
+        1.0249
       ],
-      "base_tps": 64.54,
-      "v1_tps": 48.33,
-      "v2_tps": 63.13,
-      "v1_hook_ms": 5.2,
-      "v2_hook_ms": 0.35,
-      "v1_extra_vram_gb": 4.54,
-      "v2_extra_vram_gb": 3.46
+      "itl_delta_ms": 0.243,
+      "decode_tps": 63.13,
+      "capture_mb_med": 286.46,
+      "extra_vram_gb": 3.46
     },
     "D_layer_stats": {
-      "n": 25,
-      "v1_itl_ratio": 2.3368,
-      "v2_itl_ratio": 1.0423,
-      "v2_itl_ci": [
-        1.0312,
-        1.0965
+      "job_id": "8099815",
+      "n_paired": 25,
+      "itl_ratio": 1.0417,
+      "itl_ci": [
+        1.0292,
+        1.0957
       ],
-      "base_tps": 64.54,
-      "v1_tps": 27.68,
-      "v2_tps": 62.13,
-      "v1_hook_ms": 20.63,
-      "v2_hook_ms": 0.6,
-      "v1_extra_vram_gb": 1.02,
-      "v2_extra_vram_gb": 1.35
+      "itl_delta_ms": 0.651,
+      "decode_tps": 62.13,
+      "capture_mb_med": 62.39,
+      "extra_vram_gb": 1.35
     }
   },
   "tp4_scaling": {
