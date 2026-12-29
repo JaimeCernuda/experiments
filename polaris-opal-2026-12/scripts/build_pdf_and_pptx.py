@@ -250,11 +250,14 @@ def build_pdf():
     story.append(Paragraph(
         "Sweeping prompt-token retention on Granite 4.2 8B from 100% to 1% scales SafeTensors storage cleanly by <b>84&times;</b> "
         "(280.1 down to 3.3 MB/round) and extra GPU memory by 46&times; (+4.6 to +0.1 GB, Figure 2a). Under v0.1.0, latency remained flat "
-        "at 1.30&times;&ndash;1.33&times; across all retention ratios (and spiked to 2.29&times; under per-layer diagnostics due to 40 "
-        "<font name='Courier' size='8.3'>float(lmax.sum())</font> GPU&rarr;CPU syncs/token), proving storage I/O was never the latency bottleneck. "
+        "at 1.30&times;&ndash;1.34&times; across all retention ratios and spiked to <b>2.34&times;</b> (+20.6 ms/tok) under per-layer diagnostics "
+        "due to 40 <font name='Courier' size='8.3'>float(lmax.sum())</font> GPU&rarr;CPU syncs/token. Live v0.2.0 verification on Granite "
+        "eliminates both penalties: <b>100% full retention (<font name='Courier' size='8.3'>D_top100</font>) drops from 1.340&times; to "
+        "1.017&times; [1.015, 1.026] (+0.35 ms/tok)</b>, and <b>per-layer diagnostics (<font name='Courier' size='8.3'>D_layer_stats</font>) "
+        "drop from 2.337&times; to 1.042&times; [1.031, 1.097] (+0.60 ms/tok&mdash;a 34&times; hook speedup)</b>. "
         "Replacing per-layer <font name='Courier' size='8.3'>torch.empty</font> scratch allocations with a single preallocated GPU ring buffer "
         "in v0.2.0 further reduces peak extra VRAM by <b>4.2&times;&ndash;7.0&times;</b> across TP=2 deployments (Figure 2b), freeing 3.8&ndash;8.0 GB "
-        "per GPU for longer contexts or higher concurrency. Full v0.2.0 Granite retention/diagnostic sweep blocks are queued (*).",
+        "per GPU for longer contexts or higher concurrency. Remaining 1%/25% v0.2.0 blocks are queued (*).",
         s_body,
     ))
 
@@ -598,7 +601,7 @@ def build_pptx():
     add_fitted_pic(s4, f"{FIG_DIR}/fig2_retention_tradeoff.png", 0.45, 1.15, 12.43, 5.25)
     add_takeaway_strip(
         s4,
-        "Takeaway: Retention (1%–100%) independently tunes storage 84×, while v0.2.0's fixed GPU ring buffer cuts TP=2 extra VRAM from +4.4–10.4 GB down to +0.63–2.49 GB.",
+        "Takeaway: Even 100% retention runs at 1.017× (+0.35 ms/tok) and 40-layer diagnostics drop from 2.34× to 1.042× (+0.60 ms/tok); TP=2 extra VRAM drops 4.2×–7.0×.",
     )
 
     # --- Slide 5: Attention-Capture Methods Design Space ---

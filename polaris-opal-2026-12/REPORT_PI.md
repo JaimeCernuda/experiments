@@ -26,6 +26,10 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 
 ![Retention & VRAM](figures/fig2_retention_tradeoff.png)
 
+- **Granite 4.2 8B v0.2.0 retention & diagnostic verification (`8099815`, n=25 paired rounds):**
+  - `D_top100` (100% full prompt retention): **`1.340×` (`48.3 tok/s`, `+5.20 ms/tok`) → `1.017×` [1.015, 1.026] (`63.1 tok/s`, `+0.35 ms/tok`)**
+  - `D_layer_stats` (10% + 40-layer per-head diagnostics): **`2.337×` (`27.7 tok/s`, `+20.63 ms/tok`) → `1.042×` [1.031, 1.097] (`62.1 tok/s`, `+0.60 ms/tok` — 34× hook speedup)**
+
 ---
 
 ## 2. Evaluation of Attention-Capture Methods With and Without Tensor Parallelism

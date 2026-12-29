@@ -180,11 +180,11 @@ def make_fig2():
     base_gpu = gr["A_start"]["gpu_gb_max"]
 
     specs = [
-        ("D_top1", "1%\nRetention", True),
+        ("D_top1", "1%\nRetention", False),
         ("D", "10%\n(Default)", True),
         ("D_top25", "25%\nRetention", False),
-        ("D_top100", "100%\nRetention", False),
-        ("D_layer_stats", "10% +\nLayer Diag.", False),
+        ("D_top100", "100%\nRetention", True),
+        ("D_layer_stats", "10% +\nLayer Diag.", True),
     ]
 
     x = np.arange(len(specs))
