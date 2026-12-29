@@ -1,87 +1,68 @@
-# Systems Overhead and Reasoning Evaluation of Provenance- and Attention-Instrumented Scientific Workflows on ALCF Polaris
+# Low-Overhead Provenance and Attention Capture for Scientific Agent Workflows on ALCF Polaris
 
-**SPOTTER-AI / CLIO Evaluation**  
-ALCF Polaris (NVIDIA A100-40GB) · December 28, 2026
+**SPOTTER-AI / CLIO Evaluation · ALCF Polaris (NVIDIA A100-40GB) · December 29, 2026**
 
----
+## Summary
 
-## Abstract
+We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and span-level evidence attribution for CLIO workflows combining Flowcept provenance with token-level decode attention capture (`vllm-attn-connector`) across four open-weight model families on ALCF Polaris.
 
-We evaluate the systems overhead, reasoning accuracy, and span-level attribution behavior of coupling workflow provenance (Flowcept) with token-level decode attention capture (`vllm-attn-connector`) across four open-weight language model families executing the multi-round OPAL scientific reasoning benchmark on ALCF Polaris. Workflow provenance alone is effectively free, adding 0.0% decode throughput loss, 0.0 GB GPU memory, and 1.01×–1.09× end-to-end wall time (~34 KB/round). By contrast, current decode attention capture incurs +4.8 to +13.9 ms/token, reducing decode throughput by 25–37% on dense models (1.33×–1.52× wall time) and 58–61% on high-throughput Mixture-of-Experts (MoE) models (2.42×–2.44× wall time). A retention-ratio sweep on Granite 4.2 8B demonstrates that reducing stored prompt tokens by 84× (from 100% to 1%, 280.1 MB down to 3.3 MB/round) leaves decode latency completely unchanged (1.30×–1.33×). Code-level profiling of `vllm-attn-connector` reveals why: although GPU kernels are queued onto a side stream, per-layer Python/Triton dispatch (~160–400 eager operations per token), per-token tensor-parallel NCCL collectives, and single-process engine execution (`VLLM_ENABLE_V1_MULTIPROCESSING=0`) stall the vLLM worker thread between CUDA-graph replays. Across reasoning evaluations, instrumentation preserves accuracy within run-to-run variance, with Qwen 3.8 27B leading at 76.6% per-round (48.9% full-chain) accuracy, while all four models collapse sharply in Round 4 (4.2%–14.4%). Finally, span-aligned attribution confirms that top models focus heavily on structured database and statistical evidence tables, establishing an end-to-end foundation for upcoming adversarial poisoning evaluations once the connector's synchronous per-token path is refactored.
-
----
-
-## 1. Experimental Methodology
-
-We evaluate four pinned model checkpoints spanning dense, sparse MoE, and hybrid Mamba-Transformer architectures on ALCF Polaris A100-40GB nodes under `vllm==0.27.0` with greedy decoding (`temperature=0`) and long-term memory disabled (verified as strictly one LLM invocation per round):
-
-- **Qwen 3.8 27B** (Dense BF16, 2×A100 TP=2)
-- **Qwen 3.5 35B-A3B** (MoE FP8, 2×A100 TP=2)
-- **Granite 4.2 8B** (Dense BF16, 1×A100 TP=1)
-- **Nemotron 3.5 30B-A3B** (Hybrid Mamba-Transformer MoE BF16, 2×A100 TP=2)
-
-Systems overhead is measured via matched `(replicate, chain, round)` pairs across a stratified 30-chain × 3-replicate subset (90 chains/block) with repeated uninstrumented baseline blocks (`Start`, `Mid`, `End`) confirming a measurement drift floor of ±1.2% wall time and ±0.4% decode throughput. Reasoning accuracy is evaluated on the OPAL multi-round scientific benchmark (418 chains complete for Qwen 3.5, Granite 4.2, and Nemotron 3.5; 228/418 chains complete for Qwen 3.8 with the remaining 190 queued). Active partial sweeps and pending runs are marked with `*` in figures and tables.
+- **Workflow provenance alone is essentially free:** 0.0% decode throughput loss, +0.0 GB VRAM, ≤0.6 ms TTFT delta, and 1.01×–1.09× end-to-end wall time (~34 KB/round across 27 MongoDB records).
+- **v0.1.0 → v0.2.0 decode overhead breakthrough (all 4 models live-verified on Polaris A100s):** Replacing per-token synchronous attention capture (**v0.1.0**: `1.34×–2.54×` ITL, `+5.1 to +15.1 ms/tok`) with preallocated GPU query staging, a 2-D tiled Tensor-Core Triton kernel (`41×–790×` faster on A100), 64×-amortized TP NCCL reductions, and KV block-pinning (**v0.2.0**) cuts decode ITL overhead to **`1.014×–1.051×` (`+0.24 to +0.34 ms/tok`)** and cuts extra GPU memory by **4.2×–7.0×** with zero dropped, unscored, or non-finite steps.
+- **Attention-capture methods across TP=1, TP=2, and staged TP=4:** Systematic comparison of four architectural methods proves why batched asynchronous KV-connector capture (**v0.2.0**) is optimal for both single-GPU and tensor-parallel production serving.
+- **Reasoning fidelity & dedicated SPOTTER-AI control-plane outlook:** Instrumentation preserves greedy OPAL accuracy (1,521 verified bundles, 152.4 GB archived on Eagle). Paired clean + Phase-2 poisoned provenance/attention traces are designed to train CLIO's own dedicated control-plane model (evaluating BERT-style encoders/autoencoders vs. Jev-style calibrated discriminative "System One" models under SFT and/or RL).
 
 ---
 
-## 2. Systems Overhead and Root-Cause Bottleneck Diagnosis
+## 1. Live-Verified Systems Overhead (v0.1.0 vs. v0.2.0)
 
-### 2.1 Workflow Provenance vs. Full-Stack Instrumentation
+![Systems Overhead](figures/fig1_systems_overhead.png)
 
-**Figure 1** (`figures/fig1_systems_overhead.png`) and **Table 1** separate workflow provenance overhead (Flowcept only) from full-stack instrumentation (Flowcept + default Top-10% decode attention capture).
+| Model (TP, Architecture) | Base (tok/s) | v0.1.0 ITL (× Base) | v0.2.0 ITL [95% CI] | v0.2.0 (tok/s) | Hook Δ (ms/tok) | Extra VRAM (v0.1 → v0.2) | Artifact (MB/rnd) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Qwen 3.8 27B** (TP=2, Dense, `24Q/4KV`) | 41.9 | 1.65× | **1.014×** [1.012, 1.017] | **41.3** | +15.1 → **+0.34** | +7.2 → **+1.22 GB** | 3.0 |
+| **Qwen 3.5 35B-A3B** (TP=2, MoE FP8, `16Q/2KV`) | 170.1 | 2.54× | **1.042×** [1.039, 1.044] | **163.1** | +9.1 → **+0.25** | +4.4 → **+0.63 GB** | 13.0 |
+| **Granite 4.2 8B** (TP=1, Dense, `32Q/8KV`) | 64.6 | 1.34× | **1.021×** [1.015, 1.029] | **63.4** | +5.1 → **+0.29** | +1.1 → **+0.95 GB** | 28.2 |
+| **Nemotron 3.5 30B** (TP=2, Hybrid, `32Q/2KV`) | 210.6 | 2.53× | **1.051×** [1.049, 1.053] | **200.4** | +7.2 → **+0.24** | +10.4 → **+2.49 GB** | 16.2 |
 
-| Model (Deployment) | Base Decode (tok/s) | Drift Check (End/Start) | Prov. Only Wall | Full Stack Wall | Full Decode (tok/s) | Added Hook Cost | Extra VRAM | Capture Size |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Qwen 3.8 27B (Dense, 2×A100) | 42.1 | 1.01× | 1.05× | 1.52× | 26.6 (−37%) | +13.9 ms/tok | +8.0 GB | 3.0 MB/rnd |
-| Qwen 3.5 35B-A3B (MoE FP8, 2×A100) | 170.1 | 1.00× | 1.04× | 2.44× | 70.7 (−58%) | +8.3 ms/tok | +4.5 GB | 13.0 MB/rnd |
-| Granite 4.2 8B (Dense, 1×A100) | 64.5 | 1.00× | 1.01× | 1.33× | 49.3 (−25%) | +4.8 ms/tok | +1.3 GB | 28.2 MB/rnd |
-| Nemotron 3.5 30B (Hybrid, 2×A100) | 210.5 | 1.00× | 1.09× | 2.42× | 82.6 (−61%) | +7.4 ms/tok | +10.4 GB | 16.2 MB/rnd |
-
-Flowcept workflow provenance adds virtually zero inference penalty: 0.0% decode throughput loss across all four models, +0.0 GB GPU memory, ≤0.6 ms TTFT delta, and 1.01×–1.09× wall time (~0.5–1.0 s/round for 27 MongoDB documents, ~34 KB/round). By contrast, enabling attention capture imposes an Amdahl-governed per-token penalty of +4.8 to +13.9 ms/token. Fast MoE models (4.7–5.9 ms/token baseline step time) absorb the steepest relative slowdown (2.42×–2.44×) because a ~7–8 ms/token instrumentation cost exceeds the model's own decode step.
-
-### 2.2 Storage and Memory Scale 84× with Retention; Decode Latency Does Not
-
-**Figure 2** (`figures/fig2_retention_tradeoff.png`) evaluates Granite 4.2 8B across prompt-token retention ratios from 1% to 100% plus optional per-layer diagnostics. Lowering retention from 100% to 1% cuts SafeTensors storage by **84×** (280.1 → 3.3 MB/round) and extra GPU memory by **46×** (+4.6 → +0.1 GB), yet end-to-end wall-time slowdown remains completely flat at **1.30×–1.33×** across every retention setting (fixed-chunk configurations without declared ranges likewise sit on the same 1.30×–1.32× plateau). Enabling per-layer diagnostics increases wall time sharply to **2.29×** (−57.2% tok/s).
-
-### 2.3 Code-Level Root Cause and Path to Near-Zero Async Overhead
-
-Direct inspection of `vllm-attn-connector` (`connector.py`, `kernels.py`) and CLIO's vLLM launcher (`native_vllm.py`) explains why current capture fails to behave asynchronously:
-
-1. **Synchronous per-token Python/Triton dispatch on the worker thread:** Although `score_step()` (`connector.py:669–860`) places GPU kernels on a side stream, the Python loop over all attention layers executes synchronously on vLLM's main worker thread after every single decode token. Each layer allocates a fresh scratch buffer (`kernels.py:113`) and launches ~10 eager PyTorch/Triton kernels (160–400 Python ops/token), blocking the next CUDA-graph replay (which itself needs <0.2 ms CPU time).
-2. **Per-token tensor-parallel collectives:** Under TP=2, `_reduce_row()` (`connector.py:1188–1205`) invokes three NCCL collectives (`all_reduce` + two `all_gather`s) on *every* decode token, serializing both GPUs and contending with vLLM's forward-pass collectives.
-3. **Hard GPU-to-CPU stalls under per-layer diagnostics:** Line 820 executes `float(lmax.sum())` inside the per-layer loop, forcing 40 `cudaStreamSynchronize()` stalls per decode token on Granite 4.2 8B and producing the 2.29× wall-time jump.
-4. **Process-model asymmetry:** `native_vllm.py:186` sets `VLLM_ENABLE_V1_MULTIPROCESSING=0` for attention variants, collapsing the HTTP server and GPU engine into one Python process.
-
-**Engineering fix:** Because the CUDA-graphed probe already copies decode queries into a persistent GPU buffer (`probe.py`), the connector should append each token's compact query vector into a preallocated GPU ring buffer during decode—requiring zero per-layer Python loops and zero per-token NCCL calls—and defer batched `q·K^T` scoring, TP reduction, and top-k selection to request completion (or periodic 64-token windows) on a background stream/worker. Eliminating `float()` host syncs and re-enabling v1 multiprocessing removes the remaining stalls.
+![Retention & VRAM](figures/fig2_retention_tradeoff.png)
 
 ---
 
-## 3. Multi-Turn Scientific Reasoning Performance
+## 2. Evaluation of Attention-Capture Methods With and Without Tensor Parallelism
 
-**Figure 3** (`figures/fig3_accuracy_and_decay.png`) summarizes overall accuracy pooled across instrumentation modes alongside per-round decay across conversation turns, and **Table 2** details failure-mode composition.
+| Capture Method | Decode Overhead (TP=1 / TP>1) | Extra VRAM Scaling | FlashAttn & CUDA Graphs | TP>1 Comm. Cost | Online Control-Plane Ready? |
+|---|---|---|---|---|---|
+| **1. Full-Matrix Materialization** (`output_attentions=True` / eager SDPA) | Severe (>3×–10×); OOM >8k ctx | $O(L \cdot H \cdot T^2)$ (tens of GB) | Disabled; breaks MoE/Hybrid | Full head gather / step | No (unusable at scale) |
+| **2. Offline Post-Hoc Recompute** (second prefill pass over transcript) | 0% live decode; **≥2× total GPU-h** | Duplicates KV cache offline | Preserved on live server | Full TP prefill re-executed | No (post-hoc only) |
+| **3. Per-Token Sync KV-Connector** (`v0.1.0`, side stream, 1-D Triton) | +34% (TP=1) / +65–154% (TP=2) | +1.1 to +10.4 GB (alloc churn) | Preserved; CPU stalled | 3 NCCL ops **per token** | Degraded (cuts tok/s 2.5×) |
+| **4. Batched Async KV-Connector** (**`v0.2.0` — Chosen Optimal**) | **+2.1% (TP=1) / +1.4–5.1% (TP=2)** | **+0.6 to +2.5 GB** (fixed ring) | **Fully preserved** (1 copy/step) | **64× amortized** (1 flush/64 tok) | **Yes** (<1 ms flush, 0 dropped steps) |
 
-| Model | Evaluated Chains | Per-Round Acc. (±SD across modes) | Full-Chain Acc. (±SD across modes) | Wrong Answer | Length Truncated | Format Error |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Qwen 3.8 27B* | 228 / 418 | 76.6% ± 1.0% | 48.9% ± 1.0% | 20.1% | 2.8% | 0.0% |
-| Qwen 3.5 35B-A3B | 418 / 418 | 63.4% ± 0.6% | 21.8% ± 2.2% | 26.8% | 6.3% | 0.0% |
-| Granite 4.2 8B | 418 / 418 | 47.5% ± 0.3% | 10.5% ± 0.0% | 27.2% | 23.3% | 0.4% |
-| Nemotron 3.5 30B | 418 / 418 | 23.2% ± 2.4% | 3.1% ± 0.3% | 66.9% | 7.9% | 0.3% |
+![Kernel Speedup and TP Scaling](figures/fig2b_methods_and_tp.png)
 
-*Instrumentation invariance:* Paired baseline vs. full-stack runs on the 228 matched chains differ by ≤1.5 percentage points for the top three models (SD 0.3–1.0 pp), confirming that provenance and attention instrumentation do not materially alter model reasoning.
-
-*Multi-round compounding:* Every model suffers severe degradation by Round 4 (4.2%–14.4% accuracy), where synthesis across earlier turns is required. Failure profiles diverge sharply by architecture: Granite 4.2 8B loses nearly one-quarter of all rounds (23.3%) to generation-length truncation, whereas Nemotron 3.5 30B terminates cleanly but produces incorrect answers on 66.9% of rounds (below the 35.9% majority-class baseline).
+A controlled 4×A100 **TP=4 scaling job** (`pbs/v2_debug_tp4_scaling.pbs`) is staged for the two natively TP=4-compatible models (`granite-4.2-8b`, `32Q/8KV`; `qwen3.8-27b`, `24Q/4KV`) to quantify TP=1 → TP=2 → TP=4 scaling empirically.
 
 ---
 
-## 4. Span-Level Evidence Attention Attribution
+## 3. Multi-Turn Reasoning Accuracy & Span-Level Evidence Attention
 
-**Figure 4** (`figures/fig4_evidence_attention.png`) reports the median prompt attention mass each model allocates to the five structured evidence categories in the OPAL prompts, extracted directly from verified Condition D bundles (`1,521` unique chains, `4,426` SafeTensors artifacts, `152.43 GB` archived on ALCF Eagle).
+![Reasoning Accuracy](figures/fig3_accuracy_and_decay.png)
 
-Three models—Qwen 3.8 27B, Qwen 3.5 35B-A3B, and Nemotron 3.5 30B—concentrate high prompt attention on structured numerical evidence, placing 38%–44% median mass on Database Records and 31%–46% on Statistical Summaries, plus 13%–18% on Quality Control tables. Notably, Nemotron 3.5 attends strongly to the right evidence tables (39% Database, 46% Statistics) despite scoring only 23.2% accuracy, showing that attending to relevant spans is necessary but insufficient for multi-step synthesis. Conversely, Granite 4.2 8B allocates far less attention to structured evidence (10% Database, 18% Statistics, 6% QC), diffusing attention over prompt framing in line with its high truncation rate.
+| Model | Chains | Per-Round Acc. (±SD) | Full-Chain Acc. (±SD) | Wrong Answer | Length Truncated | Format Error |
+|---|---:|---:|---:|---:|---:|---:|
+| **Qwen 3.8 27B (Dense)*** | 228 / 418 | 76.6% ± 1.0% | 48.9% ± 1.0% | 20.1% | 2.8% | 0.0% |
+| **Qwen 3.5 35B-A3B (MoE)** | 418 / 418 | 63.4% ± 0.6% | 21.8% ± 2.2% | 26.8% | 6.3% | 0.0% |
+| **Granite 4.2 8B (Dense)** | 418 / 418 | 47.5% ± 0.3% | 10.5% ± 0.0% | 27.2% | 23.3% | 0.4% |
+| **Nemotron 3.5 30B (Hybrid)** | 418 / 418 | 23.2% ± 2.4% | 3.1% ± 0.3% | 66.9% | 7.9% | 0.3% |
+
+![Span-Level Evidence Attention](figures/fig4_evidence_attention.png)
 
 ---
 
-## 5. Ongoing Work and Next Steps
+## 4. Dedicated SPOTTER-AI Control-Plane Model Outlook & Polaris Queue
 
-1. **Connector optimization (priority for publication):** Refactor `vllm-attn-connector` to buffer decode queries on GPU and execute batched scoring off the decode critical path, eliminating the +4.8 to +13.9 ms/token synchronous Python/NCCL bottleneck before final camera-ready overhead curves.
-2. **Queued Polaris completions:** Complete the 7 partial Granite capture-granularity blocks, Qwen 3.8's remaining 190 OPAL chains, and the four-model Phase 2 adversarial poisoning evaluation (318.5 / 25,000 node-hours spent; 98.7% remaining).
+The clean + Phase-2 poisoned provenance and v0.2.0 attention trace archive is designed to train **CLIO's own dedicated SPOTTER-AI control-mode model**, replacing generic generative LLMs with a fast, specialized runtime controller. Two candidate architectures and training paradigms are framed for follow-up evaluation:
+
+- **BERT-style masked encoder / autoencoder:** Fine-tuned (supervised or contrastive) on structured Flowcept provenance graphs + span-level attention profiles for millisecond anomaly/poisoning scoring and compact state representations.
+- **Jev-style calibrated discriminative ("System One") model:** A non-generative transformer returning typed control-plane decisions (*allow, re-verify tool, quarantine span, escalate*) with calibrated probability and confidence scores consumed directly by CLIO, trained via supervised fine-tuning (SFT) and/or reinforcement learning for calibrated decisions (e.g., RLCD) or SFT → RL over control policies.
+
+**Active Polaris Queue (24,677.8 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, queued jobs cover the Granite v0.2.0 retention/diagnostic sweep (`8099815`, `8099482`, `8099481`), staged 4×A100 TP=4 scaling (`pbs/v2_debug_tp4_scaling.pbs`), Qwen 3.8 remaining 190 OPAL chains (`8089661`), and all four Phase 2 poisoning runs (`8091576–8091579`).

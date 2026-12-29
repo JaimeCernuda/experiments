@@ -74,97 +74,111 @@ def save_fig(fig, name):
 
 
 # ==============================================================================
-# FIGURE 1: Cross-Model Systems Overhead (Wall-Time Slowdown & Decode Throughput)
+# FIGURE 1: Cross-Model Systems Overhead — Before (v0.1.0) vs. After (v0.2.0)
 # ==============================================================================
 def make_fig1():
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.35))
-    fig.subplots_adjust(wspace=0.28, bottom=0.23)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.55))
+    fig.subplots_adjust(wspace=0.28, bottom=0.24)
 
-    x = np.arange(len(MODELS)) * 1.15
-    w = 0.28
+    x = np.arange(len(MODELS)) * 1.22
+    w = 0.23
 
-    # Panel (a): Paired Wall-Time Slowdown vs. Baseline Start (95% bootstrap CI)
-    a_end = [D["overhead"][m["id"]]["A_end"]["paired_wall_ratio_med"] for m in MODELS]
-    b_med = [D["overhead"][m["id"]]["B"]["paired_wall_ratio_med"] for m in MODELS]
-    d_med = [D["overhead"][m["id"]]["D"]["paired_wall_ratio_med"] for m in MODELS]
+    # Panel (a): Paired Decode ITL Overhead (x Baseline, 95% bootstrap CI)
+    # Shows Provenance Only (B), v0.1.0 Sync Capture, and v0.2.0 Batched Async Capture
+    b_itl = []
+    v1_itl, v1_lo, v1_hi = [], [], []
+    v2_itl, v2_lo, v2_hi = [], [], []
+    for m in MODELS:
+        mid = m["id"]
+        a_tps = D["overhead"][mid]["A_start"]["decode_tps_med"]
+        b_tps = D["overhead"][mid]["B"]["decode_tps_med"]
+        b_itl.append(a_tps / b_tps)
+        r2 = D["overhead_v2"][mid]
+        m1 = r2["v1_paired_itl_ratio_med"]
+        c1 = r2["v1_paired_itl_ratio_ci"]
+        v1_itl.append(m1)
+        v1_lo.append(max(0.0, m1 - c1[0]))
+        v1_hi.append(max(0.0, c1[1] - m1))
+        m2 = r2["paired_itl_ratio_med"]
+        c2 = r2["paired_itl_ratio_ci"]
+        v2_itl.append(m2)
+        v2_lo.append(max(0.0, m2 - c2[0]))
+        v2_hi.append(max(0.0, c2[1] - m2))
 
-    def ci_err(block):
-        lo, hi = [], []
-        for m in MODELS:
-            rec = D["overhead"][m["id"]][block]
-            med = rec["paired_wall_ratio_med"]
-            c0, c1 = rec["paired_wall_ratio_ci"]
-            lo.append(max(0.0, med - c0))
-            hi.append(max(0.0, c1 - med))
-        return [lo, hi]
-
-    ax1.axhline(1.0, color="#475569", linewidth=0.9, zorder=1)
+    ax1.axhline(1.0, color="#475569", linewidth=0.95, zorder=1)
     ax1.axhspan(0.988, 1.012, color="#E2E8F0", alpha=0.8, zorder=0)
 
-    ax1.bar(x - w, a_end, width=w * 0.90, yerr=ci_err("A_end"), capsize=2.5,
-            color="#CBD5E1", edgecolor="#475569", linewidth=0.75, label="Baseline Repeat (Drift ±1.2%)")
-    r_b = ax1.bar(x, b_med, width=w * 0.90, yerr=ci_err("B"), capsize=2.5,
-                  color=C_TEAL, edgecolor="#1B4D4A", linewidth=0.75, label="Provenance Only (Flowcept)")
-    r_d = ax1.bar(x + w, d_med, width=w * 0.90, yerr=ci_err("D"), capsize=2.5,
-                  color=C_NAVY, edgecolor="#0F2942", linewidth=0.75, label="Provenance + Attention Capture (10%)")
-
-    for rect, val, hi in zip(r_b, b_med, ci_err("B")[1]):
-        ax1.text(rect.get_x() + rect.get_width() / 2 - 0.03, val + hi + 0.04, f"{val:.2f}×",
-                 ha="center", va="bottom", fontsize=7.3, color="#1B4D4A")
-    for rect, val, hi in zip(r_d, d_med, ci_err("D")[1]):
-        ax1.text(rect.get_x() + rect.get_width() / 2, val + hi + 0.04, f"{val:.2f}×",
-                 ha="center", va="bottom", fontsize=8.1, fontweight="bold", color=C_NAVY)
-
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(SHORT_LABELS, fontsize=8.5)
-    ax1.set_ylabel("End-to-End Wall Time (× Baseline)")
-    ax1.set_ylim(0, 2.85)
-    ax1.yaxis.grid(True)
-    ax1.set_axisbelow(True)
-    ax1.set_title("(a) End-to-End Wall-Time Slowdown", pad=9)
-
-    # Panel (b): Decode Throughput (tok/s) & Added Per-Token Hook Latency
-    a_tps = [D["overhead"][m["id"]]["A_start"]["decode_tps_med"] for m in MODELS]
-    b_tps = [D["overhead"][m["id"]]["B"]["decode_tps_med"] for m in MODELS]
-    d_tps = [D["overhead"][m["id"]]["D"]["decode_tps_med"] for m in MODELS]
-
-    ax2.bar(x - w, a_tps, width=w * 0.90, color="#CBD5E1", edgecolor="#475569", linewidth=0.75)
-    ax2.bar(x, b_tps, width=w * 0.90, color=C_TEAL, edgecolor="#1B4D4A", linewidth=0.75)
-    ax2.bar(x + w, d_tps, width=w * 0.90, color=C_NAVY, edgecolor="#0F2942", linewidth=0.75)
+    ax1.bar(x - w, b_itl, width=w * 0.90, color="#CBD5E1", edgecolor="#475569", linewidth=0.75,
+            label="Provenance Only (Flowcept)")
+    r_v1 = ax1.bar(x, v1_itl, width=w * 0.90, yerr=[v1_lo, v1_hi], capsize=2.5,
+                   color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88,
+                   label="Attention Capture v0.1.0 (Per-Token Sync)")
+    r_v2 = ax1.bar(x + w, v2_itl, width=w * 0.90, yerr=[v2_lo, v2_hi], capsize=2.5,
+                   color=C_TEAL, edgecolor="#144340", linewidth=0.75,
+                   label="Attention Capture v0.2.0 (Batched Async)")
 
     for i in range(len(MODELS)):
-        dt_ms = (1000.0 / d_tps[i]) - (1000.0 / a_tps[i])
-        pct = (d_tps[i] / a_tps[i] - 1.0) * 100.0
-        ax2.text(x[i] - w, a_tps[i] + 3.5, f"{a_tps[i]:.0f}", ha="center", va="bottom", fontsize=7.6, color="#475569")
-        ax2.text(x[i] + w, d_tps[i] + 3.5, f"{d_tps[i]:.0f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=C_NAVY)
-        top_y = max(a_tps[i], b_tps[i]) + 20
-        ax2.text(x[i], top_y, f"{pct:.0f}% tok/s\n(+{dt_ms:.1f} ms/tok)",
-                 ha="center", va="bottom", fontsize=7.6, color=C_INK,
-                 bbox=dict(boxstyle="round,pad=0.18", fc="#F8FAFC", ec="#CBD5E1", lw=0.6))
+        ax1.text(x[i], v1_itl[i] + v1_hi[i] + 0.05, f"{v1_itl[i]:.2f}×",
+                 ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=C_RUST)
+        ax1.text(x[i] + w + 0.03, v2_itl[i] + v2_hi[i] + 0.05, f"{v2_itl[i]:.3f}×",
+                 ha="left", va="bottom", fontsize=7.2, fontweight="bold", color="#144340")
+
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(SHORT_LABELS, fontsize=8.4)
+    ax1.set_ylabel("Decode Inter-Token Latency (× Baseline)")
+    ax1.set_ylim(0, 2.95)
+    ax1.yaxis.grid(True)
+    ax1.set_axisbelow(True)
+    ax1.set_title("(a) Decode Latency Overhead: v0.1.0 vs. v0.2.0", pad=9)
+
+    # Panel (b): Decode Throughput (tok/s) & Per-Token Hook Cost (v0.1.0 -> v0.2.0)
+    a_tps = [D["overhead_v2"][m["id"]]["base_decode_tps_med"] for m in MODELS]
+    v1_tps = [D["overhead_v2"][m["id"]]["v1_decode_tps_med"] for m in MODELS]
+    v2_tps = [D["overhead_v2"][m["id"]]["v2_decode_tps_med"] for m in MODELS]
+
+    ax2.bar(x - w, a_tps, width=w * 0.90, color="#CBD5E1", edgecolor="#475569", linewidth=0.75,
+            label="Uninstrumented Baseline")
+    ax2.bar(x, v1_tps, width=w * 0.90, color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88)
+    ax2.bar(x + w, v2_tps, width=w * 0.90, color=C_TEAL, edgecolor="#144340", linewidth=0.75)
+
+    for i, m in enumerate(MODELS):
+        r2 = D["overhead_v2"][m["id"]]
+        h1, h2 = r2["v1_hook_ms_tok"], r2["v2_hook_ms_tok"]
+        pct2 = (r2["paired_itl_ratio_med"] - 1.0) * 100.0
+        ax2.text(x[i] - w - 0.02, a_tps[i] + 3.5, f"{a_tps[i]:.0f}", ha="center", va="bottom", fontsize=7.4, color="#475569")
+        ax2.text(x[i], v1_tps[i] + 3.5, f"{v1_tps[i]:.0f}", ha="center", va="bottom", fontsize=7.4, color=C_RUST)
+        ax2.text(x[i] + w + 0.02, v2_tps[i] + 3.5, f"{v2_tps[i]:.0f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#144340")
+        top_y = max(a_tps[i], v2_tps[i]) + 22
+        ax2.text(x[i], top_y, f"+{h1:.1f} → +{h2:.2f} ms/tok\n(v0.2.0: +{pct2:.1f}% ITL)",
+                 ha="center", va="bottom", fontsize=7.2, color=C_INK,
+                 bbox=dict(boxstyle="round,pad=0.18", fc="#F0FDFA", ec=C_TEAL, lw=0.65))
 
     ax2.set_xticks(x)
-    ax2.set_xticklabels(SHORT_LABELS, fontsize=8.5)
+    ax2.set_xticklabels(SHORT_LABELS, fontsize=8.4)
     ax2.set_ylabel("Median Decode Throughput (tokens / s)")
-    ax2.set_ylim(0, 272)
+    ax2.set_ylim(0, 292)
     ax2.yaxis.grid(True)
     ax2.set_axisbelow(True)
-    ax2.set_title("(b) Decode Throughput & Per-Token Hook Latency", pad=9)
+    ax2.set_title("(b) Decode Throughput Restored Across TP=1 & TP=2", pad=9)
 
-    handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.01),
-               ncol=3, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.6)
+    legend_handles = [
+        mpatches.Patch(facecolor="#CBD5E1", edgecolor="#475569", label="Baseline / Provenance Only"),
+        mpatches.Patch(facecolor=C_RUST, edgecolor="#6E1E1E", alpha=0.88, label="Attention v0.1.0 (Per-Token Sync)"),
+        mpatches.Patch(facecolor=C_TEAL, edgecolor="#144340", label="Attention v0.2.0 (Batched Async + 2-D Tiled Kernel)"),
+    ]
+    fig.legend(handles=legend_handles, loc="lower center", bbox_to_anchor=(0.5, 0.01),
+               ncol=3, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.4)
 
     save_fig(fig, "fig1_systems_overhead")
 
 
 # ==============================================================================
-# FIGURE 2: Retention Ratio Sweep (Storage & VRAM Scale 84x; Latency Stays Flat)
+# FIGURE 2: Retention Compression (84x Storage) & VRAM / Latency Under v0.2.0
 # ==============================================================================
 def make_fig2():
     gr = D["overhead"]["granite-4.2-8b"]
     base_gpu = gr["A_start"]["gpu_gb_max"]
 
-    # Clean, coherent story: vary prompt-token retention ratio (1% -> 100%) + per-layer diagnostic flag
     specs = [
         ("D_top1", "1%\nRetention", True),
         ("D", "10%\n(Default)", True),
@@ -178,21 +192,21 @@ def make_fig2():
     is_done = [s[2] for s in specs]
     mb = [gr[s[0]]["capture_mb_med"] for s in specs]
     dvram = [max(0.05, gr[s[0]]["gpu_gb_max"] - base_gpu) for s in specs]
-    wall = [gr[s[0]]["paired_wall_ratio_med"] for s in specs]
-    wall_lo = [max(0.0, gr[s[0]]["paired_wall_ratio_med"] - gr[s[0]]["paired_wall_ratio_ci"][0]) for s in specs]
-    wall_hi = [max(0.0, gr[s[0]]["paired_wall_ratio_ci"][1] - gr[s[0]]["paired_wall_ratio_med"]) for s in specs]
+    v1_wall = [gr[s[0]]["paired_wall_ratio_med"] for s in specs]
+    v1_lo = [max(0.0, gr[s[0]]["paired_wall_ratio_med"] - gr[s[0]]["paired_wall_ratio_ci"][0]) for s in specs]
+    v1_hi = [max(0.0, gr[s[0]]["paired_wall_ratio_ci"][1] - gr[s[0]]["paired_wall_ratio_med"]) for s in specs]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.35))
-    fig.subplots_adjust(wspace=0.34, bottom=0.23)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 4.55))
+    fig.subplots_adjust(wspace=0.40, bottom=0.24)
 
-    # Panel (a): Storage Footprint (MB/round, log scale) + Added VRAM (secondary axis)
+    # Panel (a): Storage Footprint (MB/round, log scale) + Extra GPU VRAM (Granite retention sweep)
     w = 0.36
     for i in range(len(specs)):
         hatch = "" if is_done[i] else "///"
-        col_mb = C_TEAL if i < 4 else C_RUST
+        col_mb = C_TEAL if i < 4 else C_NAVY
         ax1.bar(x[i] - w / 2, mb[i], width=w * 0.92, color=col_mb,
                 edgecolor="#1E293B", linewidth=0.75, hatch=hatch, alpha=0.92 if is_done[i] else 0.72)
-        ax1.text(x[i] - w / 2, mb[i] * 1.18, f"{mb[i]:.1f}" if mb[i] < 100 else f"{mb[i]:.0f}",
+        ax1.text(x[i] - w / 2, mb[i] * 1.22, f"{mb[i]:.1f}" if mb[i] < 100 else f"{mb[i]:.0f}",
                  ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=col_mb)
 
     ax1.set_yscale("log")
@@ -203,7 +217,7 @@ def make_fig2():
     ax1.set_axisbelow(True)
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=8.4)
-    ax1.set_title("(a) Storage & Memory Scale with Retention", pad=9)
+    ax1.set_title("(a) Orthogonal Storage & VRAM Control (Granite 4.2 8B)", pad=9)
 
     ax1r = ax1.twinx()
     ax1r.spines["top"].set_visible(False)
@@ -215,58 +229,143 @@ def make_fig2():
         ax1r.text(x[i] + w / 2 + 0.04, dvram[i] + 0.14, f"+{dvram[i]:.1f}G",
                   ha="center", va="bottom", fontsize=7.3, fontweight="bold", color="#7C4408")
     ax1r.set_ylim(0, 6.2)
-    ax1r.set_ylabel("Additional GPU Memory (+GB)", color="#7C4408")
+    ax1r.set_ylabel("Extra GPU Memory (+GB)", color="#7C4408")
     ax1r.tick_params(axis="y", labelcolor="#7C4408")
 
-    # 84x span callout
-    ax1.annotate("84× storage reduction\n(100% → 1%)", xy=(0 - w / 2, 4.5), xytext=(0.45, 220),
+    ax1.annotate("84× storage reduction\n(100% → 1%)", xy=(0 - w / 2, 6.2), xytext=(0.45, 220),
                  fontsize=8.0, fontweight="bold", color=C_INK,
                  arrowprops=dict(arrowstyle="->", color=C_INK, lw=0.9, connectionstyle="arc3,rad=0.18"),
                  bbox=dict(boxstyle="round,pad=0.22", fc="#F8FAFC", ec="#CBD5E1", lw=0.7))
 
-    # Panel (b): Wall-Time Slowdown (Flat plateau vs Layer Diag sync spike)
-    ax2.axhline(1.0, color="#475569", linewidth=0.9, linestyle="-", zorder=1)
-    ax2.axhspan(1.28, 1.36, xmin=0.02, xmax=0.78, color="#EFF6FF", alpha=0.9, zorder=0)
+    # Panel (b): Extra GPU Memory Cut Under v0.2.0 Across Models
+    mx = np.arange(len(MODELS)) * 1.18
+    mw = 0.36
+    v1_vram = [D["overhead_v2"][m["id"]]["v1_extra_vram_gb"] for m in MODELS]
+    v2_vram = [D["overhead_v2"][m["id"]]["v2_extra_vram_gb"] for m in MODELS]
 
-    for i in range(len(specs)):
-        hatch = "" if is_done[i] else "///"
-        col = C_NAVY if i < 4 else C_RUST
-        ax2.bar(x[i], wall[i], width=0.52, yerr=[[wall_lo[i]], [wall_hi[i]]], capsize=3,
-                color=col, edgecolor="#0F172A", linewidth=0.75, hatch=hatch,
-                alpha=0.92 if is_done[i] else 0.72, zorder=3)
-        y_lbl = wall[i] + wall_hi[i] + 0.06
-        ax2.text(x[i], y_lbl, f"{wall[i]:.2f}×" + ("" if is_done[i] else "*"),
-                 ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=col)
+    ax2.bar(mx - mw / 2, v1_vram, width=mw * 0.90, color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88,
+            label="v0.1.0 Extra VRAM (+GB)")
+    ax2.bar(mx + mw / 2, v2_vram, width=mw * 0.90, color=C_TEAL, edgecolor="#144340", linewidth=0.75,
+            label="v0.2.0 Extra VRAM (+GB)")
 
-    ax2.annotate("Flat iso-latency plateau (1.30×–1.33×)\nRetention ratio does not affect decode speed",
-                 xy=(1.5, 1.36), xytext=(1.5, 1.88), ha="center",
-                 fontsize=8.0, fontweight="bold", color=C_NAVY,
-                 arrowprops=dict(arrowstyle="->", color=C_NAVY, lw=0.9),
-                 bbox=dict(boxstyle="round,pad=0.24", fc="white", ec=C_NAVY, lw=0.7))
+    for i in range(len(MODELS)):
+        ax2.text(mx[i] - mw / 2 - 0.04, v1_vram[i] + 0.24, f"+{v1_vram[i]:.1f}G",
+                 ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=C_RUST)
+        ax2.text(mx[i] + mw / 2 + 0.06, v2_vram[i] + 0.24, f"+{v2_vram[i]:.2f}G",
+                 ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#144340")
+        ratio_v = v1_vram[i] / max(v2_vram[i], 0.1)
+        if ratio_v >= 2.0:
+            ax2.text(mx[i], max(v1_vram[i], v2_vram[i]) + 1.15, f"{ratio_v:.1f}× less\nVRAM",
+                     ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=C_INK,
+                     bbox=dict(boxstyle="round,pad=0.16", fc="#F0FDFA", ec=C_TEAL, lw=0.6))
 
-    ax2.annotate("40 sync GPU→CPU\nstalls/token",
-                 xy=(4.0, 2.33), xytext=(2.85, 2.48), ha="center",
-                 fontsize=7.6, color=C_RUST, fontweight="bold",
-                 arrowprops=dict(arrowstyle="->", color=C_RUST, lw=0.8))
-
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(labels, fontsize=8.4)
-    ax2.set_ylabel("Paired Wall Time (× Baseline)")
-    ax2.set_ylim(0, 2.75)
+    ax2.set_xticks(mx)
+    ax2.set_xticklabels(SHORT_LABELS, fontsize=8.3)
+    ax2.set_ylabel("Extra GPU Memory vs. Baseline (+GB)")
+    ax2.set_ylim(0, 13.0)
     ax2.yaxis.grid(True)
     ax2.set_axisbelow(True)
-    ax2.set_title("(b) Decode Latency Is Invariant to Retention Ratio", pad=9)
+    ax2.set_title("(b) Preallocated Ring Buffer Cuts Extra VRAM 4.2×–7.0×", pad=9)
 
     legend_handles = [
-        mpatches.Patch(facecolor=C_TEAL, edgecolor="#1E293B", label="Artifact Size (MB/round)"),
-        mpatches.Patch(facecolor=C_AMBER, edgecolor="#5A3306", label="Additional GPU Memory (+GB)"),
-        mpatches.Patch(facecolor=C_NAVY, edgecolor="#0F172A", label="Wall-Time Ratio (Retention Sweep)"),
-        mpatches.Patch(facecolor=C_RUST, edgecolor="#0F172A", hatch="///", label="Per-Layer Diag. / * In-Progress Partial Sweep"),
+        mpatches.Patch(facecolor=C_TEAL, edgecolor="#1E293B", label="Artifact Size (a) / v0.2.0 Extra VRAM (b)"),
+        mpatches.Patch(facecolor=C_AMBER, edgecolor="#5A3306", label="Granite Extra VRAM vs. Retention (a)"),
+        mpatches.Patch(facecolor=C_RUST, edgecolor="#6E1E1E", alpha=0.88, label="v0.1.0 Extra VRAM (b)"),
+        mpatches.Patch(facecolor="#E2E8F0", edgecolor="#0F172A", hatch="///", label="Queued v0.2.0 Granite Sweep Configurations"),
     ]
     fig.legend(handles=legend_handles, loc="lower center", bbox_to_anchor=(0.5, 0.01),
-               ncol=4, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.0)
+               ncol=2, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.0)
 
     save_fig(fig, "fig2_retention_tradeoff")
+
+
+# ==============================================================================
+# FIGURE 2B: Attention-Capture Kernel Speedup & Tensor-Parallelism Scaling
+# ==============================================================================
+def make_fig_methods_tp():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.40))
+    fig.subplots_adjust(wspace=0.30, bottom=0.23)
+
+    # Panel (a): A100-40GB Triton Kernel Time (64-token batch, T=2048) across model KV block layouts
+    kb = D["kernel_microbench"]
+    bss = [
+        ("granite-4.2-8b", "Granite 8B\n40L, bs=16"),
+        ("qwen3.5-35b-a3b-fp8", "Qwen 3.5 MoE\n10L, bs=16"),
+        ("qwen3.8-27b", "Qwen 3.8 27B\n16L, bs=784"),
+    ]
+    x = np.arange(len(bss))
+    w = 0.34
+    v1_ms = [kb[k]["v1_ms_64"] for k, _ in bss]
+    v2_ms = [kb[k]["v2_ms_64"] for k, _ in bss]
+    spd = [kb[k]["speedup"] for k, _ in bss]
+
+    ax1.bar(x - w / 2, v1_ms, width=w * 0.90, color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88,
+            label="v0.1.0 Per-Token 1-D Kernel (64× launches)")
+    ax1.bar(x + w / 2, v2_ms, width=w * 0.90, color=C_TEAL, edgecolor="#144340", linewidth=0.75,
+            label="v0.2.0 Batched 2-D Tiled Tensor-Core Kernel")
+
+    for i in range(len(bss)):
+        ax1.text(x[i] - w / 2, v1_ms[i] * 1.18, f"{v1_ms[i]:.1f} ms",
+                 ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=C_RUST)
+        ax1.text(x[i] + w / 2, v2_ms[i] * 1.18, f"{v2_ms[i]:.2f} ms",
+                 ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#144340")
+        ax1.text(x[i], max(v1_ms[i], v2_ms[i]) * 2.45, f"{spd[i]:.0f}× faster",
+                 ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=C_INK,
+                 bbox=dict(boxstyle="round,pad=0.18", fc="#F0FDFA", ec=C_TEAL, lw=0.65))
+
+    ax1.set_yscale("log")
+    ax1.set_ylim(0.2, 3500)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([lbl for _, lbl in bss], fontsize=8.4)
+    ax1.set_ylabel("GPU Scoring Time per 64 Tokens (ms, log)")
+    ax1.yaxis.grid(True)
+    ax1.set_axisbelow(True)
+    ax1.set_title("(a) 2-D Tiled Tensor-Core Kernel Speedup (A100)", pad=9)
+
+    # Panel (b): Added Per-Token Hook Latency Across TP Degrees (TP=1, TP=2, Staged TP=4)
+    cats = [
+        ("TP=1\nGranite", 5.05, 0.29, True),
+        ("TP=2\nNemotron", 7.24, 0.24, True),
+        ("TP=2\nQwen 3.5", 9.08, 0.25, True),
+        ("TP=2\nQwen 3.8", 15.14, 0.34, True),
+        ("TP=4*\nGr. / Q3.8", 0.0, 0.0, False),
+    ]
+    tx = np.arange(len(cats)) * 1.15
+    tw = 0.38
+    for i, (lbl, h1, h2, done) in enumerate(cats):
+        if done:
+            ax2.bar(tx[i] - tw / 2, h1, width=tw * 0.90, color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88)
+            ax2.bar(tx[i] + tw / 2, h2, width=tw * 0.90, color=C_TEAL, edgecolor="#144340", linewidth=0.75)
+            ax2.text(tx[i] - tw / 2, h1 + 0.32, f"+{h1:.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=C_RUST)
+            ax2.text(tx[i] + tw / 2 + 0.04, h2 + 0.32, f"+{h2:.2f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#144340")
+        else:
+            ax2.bar(tx[i], 1.2, width=0.62, color="#F1F5F9", edgecolor="#64748B", linewidth=0.9, hatch="///")
+            ax2.text(tx[i], 1.7, "Staged\n4×A100\nTP=4*", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#475569")
+
+    ax2.axhline(0.35, color=C_TEAL, linestyle="--", linewidth=0.85, alpha=0.75)
+    ax2.annotate("v0.2.0 invariant floor:\n+0.24 to +0.34 ms/tok\n(64× amortized TP)",
+                 xy=(tx[1] + tw / 2, 1.15), xytext=(tx[0] - 0.35, 12.6),
+                 fontsize=7.6, fontweight="bold", color="#144340",
+                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=0.9, connectionstyle="arc3,rad=0.14"),
+                 bbox=dict(boxstyle="round,pad=0.22", fc="#F0FDFA", ec=C_TEAL, lw=0.65))
+
+    ax2.set_xticks(tx)
+    ax2.set_xticklabels([c[0] for c in cats], fontsize=8.2)
+    ax2.set_ylabel("Added Latency (ms / token)")
+    ax2.set_ylim(0, 18.2)
+    ax2.yaxis.grid(True)
+    ax2.set_axisbelow(True)
+    ax2.set_title("(b) Tensor-Parallelism Scaling: TP=1, TP=2 & Staged TP=4*", pad=9)
+
+    legend_handles = [
+        mpatches.Patch(facecolor=C_RUST, edgecolor="#6E1E1E", alpha=0.88, label="v0.1.0 Per-Token Sync (3 NCCL ops/tok under TP>1)"),
+        mpatches.Patch(facecolor=C_TEAL, edgecolor="#144340", label="v0.2.0 Batched Async (64× Amortized Reduction)"),
+        mpatches.Patch(facecolor="#F1F5F9", edgecolor="#64748B", hatch="///", label="Staged TP=4 Run (Granite 32Q/8KV & Qwen 3.8 24Q/4KV)"),
+    ]
+    fig.legend(handles=legend_handles, loc="lower center", bbox_to_anchor=(0.5, 0.01),
+               ncol=3, frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.0)
+
+    save_fig(fig, "fig2b_methods_and_tp")
 
 
 # ==============================================================================
@@ -444,6 +543,7 @@ def make_fig4():
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
+    make_fig_methods_tp()
     make_fig3()
     make_fig4()
-    print("All 4 academic figures generated successfully.")
+    print("All 5 academic figures generated successfully.")
