@@ -41,14 +41,14 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 |---|---|---|---|---|---|
 | **1. Full-Matrix Materialization** (`output_attentions=True` / eager SDPA) | Severe (>3×–10×); OOM >8k ctx | $O(L \cdot H \cdot T^2)$ (tens of GB) | Disabled; breaks MoE/Hybrid | Full head gather / step | No (unusable at scale) |
 | **2. Offline Post-Hoc Recompute** (second prefill pass over transcript) | 0% live decode; **≥2× total GPU-h** | Duplicates KV cache offline | Preserved on live server | Full TP prefill re-executed | No (post-hoc only) |
-| **3. Per-Token Sync KV-Connector** (`v0.1.0`, side stream, 1-D Triton) | +34% (TP=1) / +65–154% (TP=2) | +1.1 to +10.4 GB (alloc churn) | Preserved; CPU stalled | 3 NCCL ops **per token** | Degraded (cuts tok/s 2.5×) |
-| **4. Batched Async KV-Connector** (**`v0.2.0` — Chosen Optimal**) | **+2.1% (TP=1) / +1.4–5.1% (TP=2) / +3.9–9.0% (TP=4)** | **+0.6 to +2.5 GB** (fixed ring) | **Fully preserved** (1 copy/step) | **64× amortized** (1 flush/64 tok) | **Yes** (<1 ms flush, 0 dropped steps) |
+| **3. Per-Token Sync KV-Connector** (`v0.1.0`, side stream, 1-D Triton) | +34% (TP=1) / +65–154% (TP=2) / **+88% (TP=4)** | +1.1 to +14.7 GB (alloc churn) | Preserved; CPU stalled | 3 NCCL ops **per token** | Degraded (cuts tok/s 1.9×–2.5×) |
+| **4. Batched Async KV-Connector** (**`v0.2.0` — Chosen Optimal**) | **+2.1% (TP=1) / +1.4–5.1% (TP=2) / +3.9–9.0% (TP=4)** | **+0.6 to +4.8 GB** (fixed ring) | **Fully preserved** (1 copy/step) | **64× amortized** (1 flush/64 tok) | **Yes** (<1 ms flush, 0 dropped steps) |
 
 ![Kernel Speedup and TP Scaling](figures/fig2b_methods_and_tp.png)
 
-- **Live 4×A100 TP=4 scaling verification (`8100038`, 100% smoke pass + SafeTensors + Flowcept):**
-  - **Qwen 3.8 27B (TP=4, `24Q/4KV`, n=29 paired):** `A_base` `70.87 tok/s` (`14.14 ms/tok`) → **`v0.2.0` `68.11 tok/s` (`1.039×` [1.035, 1.047], `+0.55 ms/tok`, `+2.79 GB` total / `~0.70 GB/GPU`)**. On the identical 283-token TP=4 smoke prompt, `v0.1.0` took `25.2 s` vs. `v0.2.0` `13.3 s` (**1.89× slower**).
-  - **Granite 4.2 8B (TP=4, `32Q/8KV`, n=23 paired):** `A_base` `151.05 tok/s` (`6.62 ms/tok`) → **`v0.2.0` `138.85 tok/s` (`1.090×` [1.087, 1.098], `+0.59 ms/tok`, `+6.39 GB` med total)**.
+- **Live paired 4×A100 TP=4 scaling verification (`8100038` + `8100744`, 100% smoke pass + SafeTensors + Flowcept):**
+  - **Qwen 3.8 27B (TP=4, `24Q/4KV`, n=29 paired):** `A_base` `70.87 tok/s` (`14.14 ms/tok`) → `v0.1.0` **`37.78 tok/s` (`1.881×` [1.786, 2.045], `+12.44 ms/tok`, `+14.73 GB` total)** vs. **`v0.2.0` `68.11 tok/s` (`1.039×` [1.035, 1.047], `+0.55 ms/tok`, `+2.79 GB` total / `~0.70 GB/GPU`)** — **1.83× faster**, −96% overhead ms/tok, −11.9 GB VRAM.
+  - **Granite 4.2 8B (TP=4, `32Q/8KV`, n=29/23 paired):** `A_base` `151.05 tok/s` (`6.62 ms/tok`) → `v0.1.0` **`80.02 tok/s` (`1.879×` [1.859, 1.928], `+5.87 ms/tok`, `+5.71 GB` total)** vs. **`v0.2.0` `138.85 tok/s` (`1.090×` [1.084, 1.098], `+0.59 ms/tok`, `+4.80 GB` total)** — **1.71× faster**, −90% overhead ms/tok.
 
 ---
 
@@ -74,4 +74,4 @@ The clean + Phase-2 poisoned provenance and v0.2.0 attention trace archive is de
 - **BERT-style masked encoder / autoencoder:** Fine-tuned (supervised or contrastive) on structured Flowcept provenance graphs + span-level attention profiles for millisecond anomaly/poisoning scoring and compact state representations.
 - **Jev-style calibrated discriminative ("System One") model:** A non-generative transformer returning typed control-plane decisions (*allow, re-verify tool, quarantine span, escalate*) with calibrated probability and confidence scores consumed directly by CLIO, trained via supervised fine-tuning (SFT) and/or reinforcement learning for calibrated decisions (e.g., RLCD) or SFT → RL over control policies.
 
-**Active Polaris Queue (24,672.2 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, the full 5-arm Granite sweep (`8099239`, `8099815`, `8100461`) and 4×A100 TP=4 scaling (`8100038`) are complete and verified. Queued jobs cover the TP=4 `v0.1.0` comparison (`8100744`), 10-node full overhead confirmation (`8099482`, `8099481`), Qwen 3.8 remaining 190 OPAL chains (`8089661`), and all four Phase 2 poisoning runs (`8091576–8091579`).
+**Active Polaris Queue (24,670 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, the full 5-arm Granite sweep (`8099239`, `8099815`, `8100461`) and paired 4×A100 TP=4 `v0.1.0` vs. `v0.2.0` scaling (`8100038`, `8100744`) are complete and verified. **Currently running (20 nodes / 80 A100s):** Qwen 3.8 remaining 203 Phase 1 bis delta chains (`8089661`) and Phase 2 Granite poisoning (`8091576`). Queued: Phase 2 Nemotron/Qwen 3.5/Qwen 3.8 (`8091577–8091579`) and 10-node full overhead confirmation (`8099481–8099482`).

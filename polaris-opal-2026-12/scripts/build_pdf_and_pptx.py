@@ -307,8 +307,8 @@ def build_pdf():
         ],
         [
             Paragraph("<b>3. Per-Token Sync KV-Connector</b><br/>(v0.1.0 side stream, 1-D Triton)", s_td_l),
-            Paragraph("+34% (TP=1)<br/>+65&ndash;154% (TP=2)", s_td_c),
-            Paragraph("+1.1 to +10.4 GB<br/>(allocator churn)", s_td_c),
+            Paragraph("+34% (TP=1)<br/>+65&ndash;154% (TP=2)<br/><b>+88% (TP=4)</b>", s_td_c),
+            Paragraph("+1.1 to +14.7 GB<br/>(allocator churn)", s_td_c),
             Paragraph("Preserved;<br/>CPU stalled", s_td_c),
             Paragraph("3 NCCL ops<br/><b>per token</b>", s_td_c),
             Paragraph("Degraded<br/>(cuts tok/s 2.5&times;)", s_td_c),
@@ -343,9 +343,11 @@ def build_pdf():
         "every paged K block across all 64 queries, accelerating GPU scoring by <b>41&times;&ndash;790&times;</b> (eliminating the "
         "<font name='Courier' size='8.3'>PAD_B=1024</font> blowup on Qwen 3.8's <font name='Courier' size='8.3'>bs=784</font> hybrid cache, Figure 3a); "
         "(iii) TP NCCL collectives are amortized <b>64&times;</b> so added hook latency remains sub-millisecond across all TP degrees: "
-        "+0.29 ms/tok at TP=1, +0.24&ndash;0.34 ms/tok at TP=2, and <b>+0.55&ndash;0.59 ms/tok at TP=4 (4&times;A100 live)</b>&mdash;yielding "
-        "<b>1.039&times;</b> [1.035, 1.047] on Qwen 3.8 27B (70.9 &rarr; 68.1 tok/s, +2.79 GB total VRAM, vs. v0.1.0 smoke 1.89&times; slower) and "
-        "<b>1.090&times;</b> [1.087, 1.098] on ultra-fast 151 tok/s Granite 4.2 8B (151.1 &rarr; 138.9 tok/s, Figure 3b); and "
+        "+0.29 ms/tok at TP=1, +0.24&ndash;0.34 ms/tok at TP=2, and <b>+0.55&ndash;0.59 ms/tok at live 4&times;A100 TP=4</b>&mdash;yielding "
+        "<b>1.039&times;</b> [1.035, 1.047] on Qwen 3.8 27B (68.1 vs. 70.9 tok/s, +2.79 GB total VRAM; vs. paired v0.1.0 <b>1.881&times;</b>, "
+        "+12.44 ms/tok, 37.8 tok/s, +14.73 GB VRAM &mdash; <b>1.83&times; faster</b> and &minus;11.9 GB VRAM) and "
+        "<b>1.090&times;</b> [1.084, 1.098] on ultra-fast 151 tok/s Granite 4.2 8B (138.9 vs. 151.1 tok/s, +4.80 GB; vs. paired v0.1.0 "
+        "<b>1.879&times;</b>, +5.87 ms/tok, 80.0 tok/s &mdash; <b>1.71&times; faster</b>, Figure 3b); and "
         "(iv) KV blocks are pinned via <font name='Courier' size='8.3'>delay_free_blocks=True</font> until flush completion, guaranteeing zero race conditions.",
         s_body,
     ))
@@ -356,7 +358,7 @@ def build_pdf():
             "<b>Figure 3.</b> Microarchitectural and Tensor-Parallel scaling advantage of v0.2.0. "
             "(a) A100-40GB Triton scoring time per 64 tokens (<i>T</i>=2048): 2-D tiling yields 41&times; speedup on Granite (<font name='Courier' size='7.8'>bs=16</font>), "
             "45&times; on Qwen 3.5, and 790&times; on Qwen 3.8 hybrid KV caches (<font name='Courier' size='7.8'>bs=784</font>). "
-            "(b) Per-token hook latency grows under v0.1.0 from TP=1 (+5.0 ms) to TP=2 (+7.2&ndash;15.1 ms), whereas v0.2.0 stays sub-millisecond across live TP=1 (+0.29 ms), TP=2 (+0.24&ndash;0.34 ms), and 4&times;A100 TP=4 (+0.55 ms on Qwen 3.8 [1.039&times;], +0.59 ms on 151 tok/s Granite [1.090&times;]).",
+            "(b) Paired hook latency across live TP=1, TP=2, and 4&times;A100 TP=4: v0.1.0 stalls at +5.1&ndash;15.1 ms/tok (1.88&times; at TP=4 on both Granite and Qwen 3.8), whereas v0.2.0 stays sub-millisecond across every degree (+0.29 ms TP=1, +0.24&ndash;0.34 ms TP=2, +0.55&ndash;0.59 ms TP=4: 1.71&times;&ndash;1.83&times; faster than v0.1.0).",
             s_cap,
         ),
     ]))
@@ -620,8 +622,8 @@ def build_pptx():
     data_rows = [
         ["1. Full-Matrix Materialization\n(output_attentions / eager SDPA)", "Severe (>3×–10×)\nOOM >8k ctx", "O(L·H·T²)\n(tens of GB)", "Disabled;\nbreaks MoE/Hyb", "Full head\ngather / step", "No (unusable\nat scale)"],
         ["2. Offline Post-Hoc Recompute\n(second prefill pass)", "0% live decode\n≥2× total GPU-h", "Duplicates KV\ncache offline", "Preserved on\nlive server", "Full TP prefill\nre-executed", "No (post-hoc\nonly)"],
-        ["3. Per-Token Sync KV-Connector\n(v0.1.0, 1-D Triton)", "+34% (TP=1)\n+65%–154% (TP=2)", "+1.1 to +10.4 GB\n(alloc churn)", "Preserved;\nCPU stalled", "3 NCCL ops\nper token", "Degraded\n(2.5× slower)"],
-        ["4. Batched Async KV-Connector\n(v0.2.0 — Chosen Optimal)", "+2.1% (TP=1)\n+1.4%–5.1% (TP=2)", "+0.6 to +2.5 GB\n(fixed ring)", "Fully preserved\n(1 copy/step)", "64× amortized\n(1 flush/64 tok)", "Yes (<1 ms flush,\n0 dropped steps)"],
+        ["3. Per-Token Sync KV-Connector\n(v0.1.0, 1-D Triton)", "+34% (TP=1)\n+65%–154% (TP=2)\n+88% (TP=4)", "+1.1 to +14.7 GB\n(alloc churn)", "Preserved;\nCPU stalled", "3 NCCL ops\nper token", "Degraded\n(1.9×–2.5× slower)"],
+        ["4. Batched Async KV-Connector\n(v0.2.0 — Chosen Optimal)", "+2.1% (TP=1)\n+1.4%–5.1% (TP=2)\n+3.9%–9.0% (TP=4)", "+0.6 to +4.8 GB\n(fixed ring)", "Fully preserved\n(1 copy/step)", "64× amortized\n(1 flush/64 tok)", "Yes (<1 ms flush,\n0 dropped steps)"],
     ]
     for ci, h in enumerate(headers):
         cell = tbl.cell(0, ci)
@@ -659,7 +661,7 @@ def build_pptx():
     add_fitted_pic(s6, f"{FIG_DIR}/fig2b_methods_and_tp.png", 0.45, 1.15, 12.43, 5.25)
     add_takeaway_strip(
         s6,
-        "Takeaway: v0.1.0 degrades with TP (+5.0 → +15.1 ms/tok); v0.2.0 stays sub-ms across TP=1 (+0.29 ms), TP=2 (+0.24–0.34 ms), and live 4×A100 TP=4 (+0.55 ms / 1.039× on Qwen 3.8; +0.59 ms / 1.090× on 151 tok/s Granite).",
+        "Takeaway: At live 4×A100 TP=4, v0.1.0 slows both Qwen 3.8 (+12.4 ms, 1.88×) and Granite (+5.9 ms, 1.88×), whereas v0.2.0 stays sub-ms (+0.55 ms / 1.039× & +0.59 ms / 1.090× — 1.71×–1.83× faster).",
     )
 
     # --- Slide 7: Multi-Turn Reasoning ---
@@ -696,9 +698,9 @@ def build_pptx():
         ]),
         ("2. Live Milestones & Active Polaris Queue (98.7% Free)", R_TEAL, [
             "Complete 5-arm Granite v0.2.0 sweep verified: 1%/10%/25%/100% flat at 1.017×–1.020× (85× storage scaling) + 40-layer diagnostics cut from 2.34× to 1.042×.",
-            "Live 4×A100 TP=4 scaling (8100038) verified: Qwen 3.8 27B 1.039× (+0.55 ms/tok, 68.1 tok/s, +2.79 GB) and Granite 8B 1.090× (+0.59 ms/tok, 138.9 tok/s).",
-            "Queued TP=4 v0.1.0 companion (8100744) & 10-node full v0.2.0 overhead confirmation (8099482, 8099481).",
-            "Queued Phase 1 bis (Qwen 3.8 remaining 190 chains, 8089661) & 4-model Phase 2 poisoning (8091576–79; 24,672.2 / 25,000 Polaris NH remaining).",
+            "Paired 4×A100 TP=4 scaling (8100038 + 8100744) verified: v0.2.0 runs 1.83× faster than v0.1.0 on Qwen 3.8 (1.039× vs 1.881×; −11.9 GB VRAM) and 1.71× faster on Granite (1.090× vs 1.879×).",
+            "RUNNING NOW (20 nodes / 80 A100s on v0.2.0): Phase 1 bis Qwen 3.8 (8089661, >131/203 delta chains) & Phase 2 Granite poisoning (8091576, schema 40/40 done, floor_raise >64).",
+            "Queued: Phase 2 Nemotron/Qwen 3.5/Qwen 3.8 (8091577–79) & 10-node full v0.2.0 overhead confirmation (8099481–82; 24,670 / 25,000 Polaris NH free).",
         ]),
     ]
     for ci, (hdr, col_rgb, items) in enumerate(cols):

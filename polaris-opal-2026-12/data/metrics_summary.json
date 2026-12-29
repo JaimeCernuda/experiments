@@ -2841,31 +2841,49 @@
     }
   },
   "tp4_scaling": {
-    "job_id": "8100038",
+    "job_ids": [
+      "8100038",
+      "8100744"
+    ],
     "hardware": "4xA100-40GB per node (TP=4)",
     "granite-4.2-8b": {
-      "n_paired": 23,
+      "n_paired": 29,
+      "n_paired_v1": 23,
       "a_base_itl_ms": 6.621,
       "a_base_tps": 151.05,
       "d_v2_itl_ms": 7.203,
       "d_v2_tps": 138.85,
-      "itl_ratio": 1.0901,
+      "itl_ratio": 1.0898,
       "itl_ci": [
-        1.0867,
+        1.0841,
         1.0984
       ],
       "itl_delta_ms": 0.587,
       "itl_delta_ci": [
-        0.564,
-        0.638
+        0.555,
+        0.635
       ],
-      "extra_vram_med_gb": 6.39,
-      "extra_vram_peak_gb": 8.16,
-      "med_capture_mb": 27.45,
+      "extra_vram_med_gb": 4.8,
+      "med_capture_mb": 28.15,
+      "d_v1_itl_ms": 12.501,
+      "d_v1_tps": 80.02,
+      "d_v1_itl_ratio": 1.8791,
+      "d_v1_itl_ci": [
+        1.8592,
+        1.928
+      ],
+      "d_v1_itl_delta_ms": 5.873,
+      "d_v1_itl_delta_ci": [
+        5.78,
+        6.054
+      ],
+      "d_v1_extra_vram_med_gb": 5.71,
+      "v1_over_v2_speedup": 1.7118,
       "smoke_ok": true
     },
     "qwen3.8-27b": {
       "n_paired": 29,
+      "n_paired_v1": 29,
       "a_base_itl_ms": 14.143,
       "a_base_tps": 70.87,
       "d_v2_itl_ms": 14.695,
@@ -2881,12 +2899,22 @@
         0.659
       ],
       "extra_vram_med_gb": 2.79,
-      "extra_vram_peak_gb": 2.79,
       "med_capture_mb": 5.23,
-      "smoke_ok": true,
-      "v1_smoke_turn_s": 25.2,
-      "v2_smoke_turn_s": 13.3,
-      "v1_vs_v2_smoke_ratio": 1.89
+      "d_v1_itl_ms": 26.548,
+      "d_v1_tps": 37.78,
+      "d_v1_itl_ratio": 1.881,
+      "d_v1_itl_ci": [
+        1.7857,
+        2.0445
+      ],
+      "d_v1_itl_delta_ms": 12.435,
+      "d_v1_itl_delta_ci": [
+        11.087,
+        14.764
+      ],
+      "d_v1_extra_vram_med_gb": 14.73,
+      "v1_over_v2_speedup": 1.8297,
+      "smoke_ok": true
     }
   }
 }

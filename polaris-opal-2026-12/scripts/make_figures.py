@@ -316,45 +316,43 @@ def make_fig_methods_tp():
     ax1.set_axisbelow(True)
     ax1.set_title("(a) 2-D Tiled Tensor-Core Kernel Speedup (A100)", pad=9)
 
-    # Panel (b): Added Per-Token Hook Latency Across TP Degrees (Live TP=1, TP=2, and TP=4)
+    # Panel (b): Added Per-Token Hook Latency Across TP Degrees (Live Paired TP=1, TP=2, and TP=4)
     cats = [
-        ("TP=1\nGranite", 5.05, 0.29, "1.02×"),
-        ("TP=2\nNemotron", 7.24, 0.24, "1.05×"),
-        ("TP=2\nQwen 3.5", 9.08, 0.25, "1.04×"),
-        ("TP=2\nQwen 3.8", 15.14, 0.34, "1.01×"),
-        ("TP=4\nGranite", None, 0.59, "1.09×"),
-        ("TP=4\nQwen 3.8", None, 0.55, "1.04×"),
+        ("TP=1\nGranite", 5.05, 0.29, "1.34×", "1.02×"),
+        ("TP=2\nNemotron", 7.24, 0.24, "2.53×", "1.05×"),
+        ("TP=2\nQwen 3.5", 9.08, 0.25, "2.54×", "1.04×"),
+        ("TP=2\nQwen 3.8", 15.14, 0.34, "1.65×", "1.01×"),
+        ("TP=4\nGranite", 5.87, 0.59, "1.88×", "1.09×"),
+        ("TP=4\nQwen 3.8", 12.44, 0.55, "1.88×", "1.04×"),
     ]
-    tx = np.arange(len(cats)) * 1.12
-    tw = 0.38
-    for i, (lbl, h1, h2, ratio_lbl) in enumerate(cats):
-        if h1 is not None:
-            ax2.bar(tx[i] - tw / 2, h1, width=tw * 0.90, color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88)
-            ax2.bar(tx[i] + tw / 2, h2, width=tw * 0.90, color=C_TEAL, edgecolor="#144340", linewidth=0.75)
-            ax2.text(tx[i] - tw / 2, h1 + 0.32, f"+{h1:.1f}", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=C_RUST)
-            ax2.text(tx[i] + tw / 2 + 0.05, h2 + 0.32, f"+{h2:.2f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#144340")
-        else:
-            ax2.bar(tx[i], h2, width=tw * 1.15, color=C_TEAL, edgecolor="#144340", linewidth=0.85)
-            ax2.text(tx[i], h2 + 0.35, f"+{h2:.2f}\n({ratio_lbl})", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color="#144340")
+    tx = np.arange(len(cats)) * 1.15
+    tw = 0.40
+    for i, (lbl, h1, h2, r1, r2) in enumerate(cats):
+        ax2.bar(tx[i] - tw / 2, h1, width=tw * 0.90, color=C_RUST, edgecolor="#6E1E1E", linewidth=0.75, alpha=0.88)
+        ax2.bar(tx[i] + tw / 2, h2, width=tw * 0.90, color=C_TEAL, edgecolor="#144340", linewidth=0.75)
+        ax2.text(tx[i] - tw / 2 - 0.02, h1 + 0.30, f"+{h1:.1f}\n({r1})", ha="center", va="bottom",
+                 fontsize=6.9, fontweight="bold", color=C_RUST)
+        ax2.text(tx[i] + tw / 2 + 0.06, h2 + 0.30, f"+{h2:.2f}", ha="center", va="bottom",
+                 fontsize=7.0, fontweight="bold", color="#144340")
 
-    ax2.axvline((tx[3] + tx[4]) / 2, color="#94A3B8", linestyle=":", linewidth=0.9)
+    ax2.axvline((tx[3] + tx[4]) / 2, color="#94A3B8", linestyle=":", linewidth=0.95)
     ax2.axhline(0.60, color=C_TEAL, linestyle="--", linewidth=0.85, alpha=0.70)
     ax2.annotate("v0.2.0 sub-ms floor:\n+0.24–0.34 ms (TP=1–2)\n+0.55–0.59 ms (TP=4)",
-                 xy=(tx[1] + tw / 2, 1.45), xytext=(tx[0] - 0.35, 11.8),
-                 fontsize=7.4, fontweight="bold", color="#144340",
-                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=0.9, connectionstyle="arc3,rad=-0.12"),
+                 xy=(tx[0] + tw / 2, 1.35), xytext=(tx[0] - 0.35, 14.5),
+                 fontsize=7.3, fontweight="bold", color="#144340",
+                 arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=0.9, connectionstyle="arc3,rad=0.18"),
                  bbox=dict(boxstyle="round,pad=0.22", fc="#F0FDFA", ec=C_TEAL, lw=0.65))
-    ax2.text((tx[4] + tx[5]) / 2, 11.5, "TP=4 live (4×A100)\nQwen 3.8 v0.1.0 smoke:\n25.2s vs 13.3s (1.89×)",
-             ha="center", va="center", fontsize=7.1, color="#6E1E1E", fontweight="bold",
-             bbox=dict(boxstyle="round,pad=0.22", fc="#FEF2F2", ec="#FCA5A5", lw=0.7))
+    ax2.text((tx[4] + tx[5]) / 2 + 0.06, 17.6, "Live 4×A100 TP=4\nv0.2.0: 1.71×–1.83× faster\n(−90% to −96% hook Δ)",
+             ha="center", va="center", fontsize=6.9, color=C_INK, fontweight="bold",
+             bbox=dict(boxstyle="round,pad=0.20", fc="#F8FAFC", ec="#CBD5E1", lw=0.7))
 
     ax2.set_xticks(tx)
     ax2.set_xticklabels([c[0] for c in cats], fontsize=8.0)
     ax2.set_ylabel("Added Latency (ms / token)")
-    ax2.set_ylim(0, 18.2)
+    ax2.set_ylim(0, 20.4)
     ax2.yaxis.grid(True)
     ax2.set_axisbelow(True)
-    ax2.set_title("(b) Tensor-Parallelism Scaling: Live TP=1, TP=2 & TP=4", pad=9)
+    ax2.set_title("(b) Tensor-Parallelism Scaling: Live Paired TP=1, TP=2 & TP=4", pad=9)
 
     legend_handles = [
         mpatches.Patch(facecolor=C_RUST, edgecolor="#6E1E1E", alpha=0.88, label="v0.1.0 Per-Token Sync (3 NCCL ops/tok under TP>1)"),
