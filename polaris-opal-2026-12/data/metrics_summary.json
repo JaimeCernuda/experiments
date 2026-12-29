@@ -2822,5 +2822,54 @@
       "v1_extra_vram_gb": 1.02,
       "v2_extra_vram_gb": 1.35
     }
+  },
+  "tp4_scaling": {
+    "job_id": "8100038",
+    "hardware": "4xA100-40GB per node (TP=4)",
+    "granite-4.2-8b": {
+      "n_paired": 23,
+      "a_base_itl_ms": 6.621,
+      "a_base_tps": 151.05,
+      "d_v2_itl_ms": 7.203,
+      "d_v2_tps": 138.85,
+      "itl_ratio": 1.0901,
+      "itl_ci": [
+        1.0867,
+        1.0984
+      ],
+      "itl_delta_ms": 0.587,
+      "itl_delta_ci": [
+        0.564,
+        0.638
+      ],
+      "extra_vram_med_gb": 6.39,
+      "extra_vram_peak_gb": 8.16,
+      "med_capture_mb": 27.45,
+      "smoke_ok": true
+    },
+    "qwen3.8-27b": {
+      "n_paired": 29,
+      "a_base_itl_ms": 14.143,
+      "a_base_tps": 70.87,
+      "d_v2_itl_ms": 14.695,
+      "d_v2_tps": 68.11,
+      "itl_ratio": 1.0392,
+      "itl_ci": [
+        1.0345,
+        1.0466
+      ],
+      "itl_delta_ms": 0.554,
+      "itl_delta_ci": [
+        0.487,
+        0.659
+      ],
+      "extra_vram_med_gb": 2.79,
+      "extra_vram_peak_gb": 2.79,
+      "med_capture_mb": 5.23,
+      "smoke_ok": true,
+      "v1_smoke_turn_s": 25.2,
+      "v2_smoke_turn_s": 13.3,
+      "v1_vs_v2_smoke_ratio": 1.89
+    }
   }
 }

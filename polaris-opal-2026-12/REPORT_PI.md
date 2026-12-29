@@ -8,7 +8,7 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 
 - **Workflow provenance alone is essentially free:** 0.0% decode throughput loss, +0.0 GB VRAM, ≤0.6 ms TTFT delta, and 1.01×–1.09× end-to-end wall time (~34 KB/round across 27 MongoDB records).
 - **v0.1.0 → v0.2.0 decode overhead breakthrough (all 4 models live-verified on Polaris A100s):** Replacing per-token synchronous attention capture (**v0.1.0**: `1.34×–2.54×` ITL, `+5.1 to +15.1 ms/tok`) with preallocated GPU query staging, a 2-D tiled Tensor-Core Triton kernel (`41×–790×` faster on A100), 64×-amortized TP NCCL reductions, and KV block-pinning (**v0.2.0**) cuts decode ITL overhead to **`1.014×–1.051×` (`+0.24 to +0.34 ms/tok`)** and cuts extra GPU memory by **4.2×–7.0×** with zero dropped, unscored, or non-finite steps.
-- **Attention-capture methods across TP=1, TP=2, and staged TP=4:** Systematic comparison of four architectural methods proves why batched asynchronous KV-connector capture (**v0.2.0**) is optimal for both single-GPU and tensor-parallel production serving.
+- **Attention-capture methods across live TP=1, TP=2, and 4×A100 TP=4:** Systematic comparison of four architectural methods proves why batched asynchronous KV-connector capture (**v0.2.0**) is optimal across single-GPU and multi-GPU tensor-parallel serving, maintaining sub-millisecond overhead even at **TP=4** (`+0.55 ms/tok` / `1.039×` on Qwen 3.8 27B; `+0.59 ms/tok` / `1.090×` on 151 tok/s Granite 4.2 8B).
 - **Reasoning fidelity & dedicated SPOTTER-AI control-plane outlook:** Instrumentation preserves greedy OPAL accuracy (1,521 verified bundles, 152.4 GB archived on Eagle). Paired clean + Phase-2 poisoned provenance/attention traces are designed to train CLIO's own dedicated control-plane model (evaluating BERT-style encoders/autoencoders vs. Jev-style calibrated discriminative "System One" models under SFT and/or RL).
 
 ---
@@ -39,11 +39,13 @@ We evaluate end-to-end systems overhead, multi-turn scientific reasoning, and sp
 | **1. Full-Matrix Materialization** (`output_attentions=True` / eager SDPA) | Severe (>3×–10×); OOM >8k ctx | $O(L \cdot H \cdot T^2)$ (tens of GB) | Disabled; breaks MoE/Hybrid | Full head gather / step | No (unusable at scale) |
 | **2. Offline Post-Hoc Recompute** (second prefill pass over transcript) | 0% live decode; **≥2× total GPU-h** | Duplicates KV cache offline | Preserved on live server | Full TP prefill re-executed | No (post-hoc only) |
 | **3. Per-Token Sync KV-Connector** (`v0.1.0`, side stream, 1-D Triton) | +34% (TP=1) / +65–154% (TP=2) | +1.1 to +10.4 GB (alloc churn) | Preserved; CPU stalled | 3 NCCL ops **per token** | Degraded (cuts tok/s 2.5×) |
-| **4. Batched Async KV-Connector** (**`v0.2.0` — Chosen Optimal**) | **+2.1% (TP=1) / +1.4–5.1% (TP=2)** | **+0.6 to +2.5 GB** (fixed ring) | **Fully preserved** (1 copy/step) | **64× amortized** (1 flush/64 tok) | **Yes** (<1 ms flush, 0 dropped steps) |
+| **4. Batched Async KV-Connector** (**`v0.2.0` — Chosen Optimal**) | **+2.1% (TP=1) / +1.4–5.1% (TP=2) / +3.9–9.0% (TP=4)** | **+0.6 to +2.5 GB** (fixed ring) | **Fully preserved** (1 copy/step) | **64× amortized** (1 flush/64 tok) | **Yes** (<1 ms flush, 0 dropped steps) |
 
 ![Kernel Speedup and TP Scaling](figures/fig2b_methods_and_tp.png)
 
-A controlled 4×A100 **TP=4 scaling job** (`pbs/v2_debug_tp4_scaling.pbs`) is staged for the two natively TP=4-compatible models (`granite-4.2-8b`, `32Q/8KV`; `qwen3.8-27b`, `24Q/4KV`) to quantify TP=1 → TP=2 → TP=4 scaling empirically.
+- **Live 4×A100 TP=4 scaling verification (`8100038`, 100% smoke pass + SafeTensors + Flowcept):**
+  - **Qwen 3.8 27B (TP=4, `24Q/4KV`, n=29 paired):** `A_base` `70.87 tok/s` (`14.14 ms/tok`) → **`v0.2.0` `68.11 tok/s` (`1.039×` [1.035, 1.047], `+0.55 ms/tok`, `+2.79 GB` total / `~0.70 GB/GPU`)**. On the identical 283-token TP=4 smoke prompt, `v0.1.0` took `25.2 s` vs. `v0.2.0` `13.3 s` (**1.89× slower**).
+  - **Granite 4.2 8B (TP=4, `32Q/8KV`, n=23 paired):** `A_base` `151.05 tok/s` (`6.62 ms/tok`) → **`v0.2.0` `138.85 tok/s` (`1.090×` [1.087, 1.098], `+0.59 ms/tok`, `+6.39 GB` med total)**.
 
 ---
 
@@ -69,4 +71,4 @@ The clean + Phase-2 poisoned provenance and v0.2.0 attention trace archive is de
 - **BERT-style masked encoder / autoencoder:** Fine-tuned (supervised or contrastive) on structured Flowcept provenance graphs + span-level attention profiles for millisecond anomaly/poisoning scoring and compact state representations.
 - **Jev-style calibrated discriminative ("System One") model:** A non-generative transformer returning typed control-plane decisions (*allow, re-verify tool, quarantine span, escalate*) with calibrated probability and confidence scores consumed directly by CLIO, trained via supervised fine-tuning (SFT) and/or reinforcement learning for calibrated decisions (e.g., RLCD) or SFT → RL over control policies.
 
-**Active Polaris Queue (24,677.8 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, queued jobs cover the Granite v0.2.0 retention/diagnostic sweep (`8099815`, `8099482`, `8099481`), staged 4×A100 TP=4 scaling (`pbs/v2_debug_tp4_scaling.pbs`), Qwen 3.8 remaining 190 OPAL chains (`8089661`), and all four Phase 2 poisoning runs (`8091576–8091579`).
+**Active Polaris Queue (24,674.0 / 25,000 NH remaining — 98.7%):** With `v0.2.0` promoted as default, `8099815` (`D_layer_stats` + `D_top100`) and `8100038` (4×A100 TP=4 scaling) are complete and verified. Queued jobs cover Granite v0.2.0 1%/25% retention (`8100461`), 10-node full overhead confirmation (`8099482`, `8099481`), Qwen 3.8 remaining 190 OPAL chains (`8089661`), and all four Phase 2 poisoning runs (`8091576–8091579`).

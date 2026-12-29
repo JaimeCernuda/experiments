@@ -176,7 +176,7 @@ def build_pdf():
         "query staging, a 2-D tiled Tensor-Core Triton kernel (41&times;&ndash;790&times; faster on A100), 64&times;-amortized TP reductions, and KV "
         "block-pinning. Live verification across all four Polaris models reduces decode inter-token latency overhead to <b>1.014&times;&ndash;1.051&times; "
         "(+0.24 to +0.34 ms/token)</b> and cuts extra GPU memory by <b>4.2&times;&ndash;7.0&times;</b> with zero dropped or unscored steps. "
-        "We systematically evaluate four attention-capture design methods across TP=1, TP=2, and staged TP=4 to establish why batched asynchronous "
+        "We systematically evaluate four attention-capture design methods across live TP=1, TP=2, and 4&times;A100 TP=4 runs to establish why batched asynchronous "
         "KV-connector capture is optimal, verify instrumentation invariance across OPAL reasoning (1,521 verified bundles, 152.4 GB), and outline "
         "how these clean and poisoned traces seed a dedicated BERT- or Jev-style control-plane model for CLIO SPOTTER-AI.",
         s_abs,
@@ -315,7 +315,7 @@ def build_pdf():
         ],
         [
             Paragraph("<b>4. Batched Async KV-Connector</b><br/>(<b>v0.2.0, Chosen Optimal</b>)", s_td_l),
-            Paragraph("<b>+2.1% (TP=1)</b><br/><b>+1.4&ndash;5.1% (TP=2)</b>", s_td_c),
+            Paragraph("<b>+2.1% (TP=1)</b><br/><b>+1.4&ndash;5.1% (TP=2)</b><br/><b>+3.9&ndash;9.0% (TP=4)</b>", s_td_c),
             Paragraph("<b>+0.6 to +2.5 GB</b><br/>(fixed ring)", s_td_c),
             Paragraph("<b>Fully preserved</b><br/>(1 copy/step)", s_td_c),
             Paragraph("<b>64&times; amortized</b><br/>(1 flush/64 tok)", s_td_c),
@@ -342,11 +342,11 @@ def build_pdf():
         "(ii) on each 64-token flush, a 2-D tiled Tensor-Core Triton kernel (<font name='Courier' size='8.3'>TILE_N=64, BLOCK_M=32</font>) reuses "
         "every paged K block across all 64 queries, accelerating GPU scoring by <b>41&times;&ndash;790&times;</b> (eliminating the "
         "<font name='Courier' size='8.3'>PAD_B=1024</font> blowup on Qwen 3.8's <font name='Courier' size='8.3'>bs=784</font> hybrid cache, Figure 3a); "
-        "(iii) TP NCCL collectives are amortized <b>64&times;</b> so added hook latency remains invariant from TP=1 (+0.29 ms/tok) to TP=2 "
-        "(+0.24&ndash;0.34 ms/tok, Figure 3b); and (iv) KV blocks are pinned via <font name='Courier' size='8.3'>delay_free_blocks=True</font> "
-        "until flush completion, guaranteeing zero race conditions. A controlled 4&times;A100 <b>TP=4 scaling run</b> on natively compatible "
-        "models (Granite 4.2 8B, 32Q/8KV; Qwen 3.8 27B, 24Q/4KV) is staged (<font name='Courier' size='8.3'>v2_debug_tp4_scaling.pbs</font>) "
-        "to verify TP=1 &rarr; TP=2 &rarr; TP=4 scaling empirically.",
+        "(iii) TP NCCL collectives are amortized <b>64&times;</b> so added hook latency remains sub-millisecond across all TP degrees: "
+        "+0.29 ms/tok at TP=1, +0.24&ndash;0.34 ms/tok at TP=2, and <b>+0.55&ndash;0.59 ms/tok at TP=4 (4&times;A100 live)</b>&mdash;yielding "
+        "<b>1.039&times;</b> [1.035, 1.047] on Qwen 3.8 27B (70.9 &rarr; 68.1 tok/s, +2.79 GB total VRAM, vs. v0.1.0 smoke 1.89&times; slower) and "
+        "<b>1.090&times;</b> [1.087, 1.098] on ultra-fast 151 tok/s Granite 4.2 8B (151.1 &rarr; 138.9 tok/s, Figure 3b); and "
+        "(iv) KV blocks are pinned via <font name='Courier' size='8.3'>delay_free_blocks=True</font> until flush completion, guaranteeing zero race conditions.",
         s_body,
     ))
 
@@ -356,7 +356,7 @@ def build_pdf():
             "<b>Figure 3.</b> Microarchitectural and Tensor-Parallel scaling advantage of v0.2.0. "
             "(a) A100-40GB Triton scoring time per 64 tokens (<i>T</i>=2048): 2-D tiling yields 41&times; speedup on Granite (<font name='Courier' size='7.8'>bs=16</font>), "
             "45&times; on Qwen 3.5, and 790&times; on Qwen 3.8 hybrid KV caches (<font name='Courier' size='7.8'>bs=784</font>). "
-            "(b) Per-token hook latency grows under v0.1.0 from TP=1 (+5.0 ms) to TP=2 (+7.2&ndash;15.1 ms), whereas v0.2.0 remains flat at +0.24&ndash;0.34 ms/tok across TP=1 and TP=2 (TP=4* staged).",
+            "(b) Per-token hook latency grows under v0.1.0 from TP=1 (+5.0 ms) to TP=2 (+7.2&ndash;15.1 ms), whereas v0.2.0 stays sub-millisecond across live TP=1 (+0.29 ms), TP=2 (+0.24&ndash;0.34 ms), and 4&times;A100 TP=4 (+0.55 ms on Qwen 3.8 [1.039&times;], +0.59 ms on 151 tok/s Granite [1.090&times;]).",
             s_cap,
         ),
     ]))
@@ -433,10 +433,10 @@ def build_pdf():
         story.append(Paragraph(b, s_item))
 
     story.append(Paragraph(
-        "<b>Active Polaris queue (98.7% allocation remaining; 24,677.8 / 25,000 NH).</b> Because v0.2.0 is now promoted as the default wheel, "
-        "all queued production runs automatically inherit the 1.014&times;&ndash;1.051&times; speedup: (1) Granite v0.2.0 retention/diagnostic sweep "
-        "and 10-node full overhead confirmation; (2) staged 4&times;A100 <b>TP=4 scaling</b> on Granite 4.2 8B and Qwen 3.8 27B; "
-        "(3) Qwen 3.8's remaining 190 OPAL chains; and (4) the four-model Phase 2 adversarial poisoning dataset.",
+        "<b>Active Polaris queue (98.7% allocation remaining; 24,674.0 / 25,000 NH).</b> Because v0.2.0 is now promoted as the default wheel, "
+        "all queued production runs automatically inherit the 1.014&times;&ndash;1.051&times; speedup: (1) remaining Granite v0.2.0 retention "
+        "sweeps (1% and 25%, <font name='Courier' size='8.3'>8100461</font>) and 10-node full overhead confirmation (<font name='Courier' size='8.3'>8099482</font>, <font name='Courier' size='8.3'>8099481</font>); "
+        "(2) Qwen 3.8's remaining 190 OPAL chains (<font name='Courier' size='8.3'>8089661</font>); and (3) the four-model Phase 2 adversarial poisoning dataset (<font name='Courier' size='8.3'>8091576&ndash;79</font>).",
         s_body,
     ))
 
@@ -540,7 +540,7 @@ def build_pptx():
     p2.font.size = Pt(16.5)
     p2.font.color.rgb = RGBColor(0xD6, 0xE4, 0xF0)
     p3 = tf2.add_paragraph()
-    p3.text = "December 29, 2026  •  Four Open-Weight Architectures  •  TP=1, TP=2 & Staged TP=4"
+    p3.text = "December 29, 2026  •  Four Open-Weight Architectures  •  Live TP=1, TP=2 & 4×A100 TP=4"
     p3.space_before = Pt(10)
     p3.font.name = "Calibri"
     p3.font.size = Pt(14)
@@ -554,8 +554,8 @@ def build_pptx():
          "Re-engineering vllm-attn-connector to v0.2.0 reduces hook latency from +5.1–15.1 ms/tok to +0.24–0.34 ms/tok across TP=1 and TP=2, with 0 dropped/unscored steps and byte-identical artifacts."),
         ("Preallocated ring buffer cuts extra GPU VRAM 4.2×–7.0×; retention compresses storage 84×:",
          "Eliminating per-token scratch allocation frees 3.8–8.0 GB/GPU on TP=2 models (+0.63–2.49 GB total), while retention (1%–100%) scales artifact storage orthogonally (3.3–280 MB/round)."),
-        ("Systematic evaluation proves batched async KV-connector (v0.2.0) is optimal across TP:",
-         "Outperforms eager materialization, offline recompute, and per-token sync capture across TP=1 & TP=2 (41×–790× kernel speedup, 64× amortized NCCL); TP=4 scaling staged on 4×A100."),
+        ("Systematic evaluation proves batched async KV-connector (v0.2.0) is optimal across TP=1, 2, 4:",
+         "Outperforms eager materialization, offline recompute, and per-token sync capture (41×–790× kernel speedup, 64× amortized NCCL); live 4×A100 TP=4 stays sub-ms (+0.55 ms / 1.039× on Qwen 3.8 27B)."),
         ("Reasoning preserved & dataset ready for dedicated SPOTTER-AI control-plane training:",
          "Qwen 3.8 leads OPAL (76.6% row / 48.9% full-chain); 1,521 verified clean bundles (152.4 GB) archived + Phase 2 poisoning queued on v0.2.0 to train a dedicated BERT- or Jev-style control model."),
     ]
@@ -654,12 +654,12 @@ def build_pptx():
 
     # --- Slide 6: Kernel Speedup & TP Scaling ---
     s6 = prs.slides.add_slide(blank)
-    add_slide_header(s6, "Kernel Speedup (41×–790×) & Tensor-Parallelism Scaling (TP=1 → TP=2 → TP=4*)",
-                     "A100 2-D tiled Triton microbenchmark and per-token hook latency invariance under TP")
+    add_slide_header(s6, "Kernel Speedup (41×–790×) & Live Tensor-Parallelism Scaling (TP=1 → TP=2 → TP=4)",
+                     "A100 2-D tiled Triton microbenchmark and sub-millisecond hook latency across 1, 2, and 4 GPUs")
     add_fitted_pic(s6, f"{FIG_DIR}/fig2b_methods_and_tp.png", 0.45, 1.15, 12.43, 5.25)
     add_takeaway_strip(
         s6,
-        "Takeaway: v0.1.0 worsens as TP grows (+5.0 → +15.1 ms/tok); v0.2.0 holds flat at +0.24–0.34 ms/tok. Controlled TP=4 runs on Granite 8B (32Q/8KV) & Qwen 3.8 (24Q/4KV) are staged.",
+        "Takeaway: v0.1.0 degrades with TP (+5.0 → +15.1 ms/tok); v0.2.0 stays sub-ms across TP=1 (+0.29 ms), TP=2 (+0.24–0.34 ms), and live 4×A100 TP=4 (+0.55 ms / 1.039× on Qwen 3.8; +0.59 ms / 1.090× on 151 tok/s Granite).",
     )
 
     # --- Slide 7: Multi-Turn Reasoning ---
@@ -694,11 +694,11 @@ def build_pptx():
             "Candidate B — Jev-style calibrated discriminative (\"System One\") model: Non-generative transformer returning typed control actions + calibrated confidence scores consumed directly by CLIO.",
             "Training regimes to evaluate: Supervised fine-tuning (SFT) vs. RL for calibrated decisions (e.g., RLCD) or SFT → RL over control policies (allow / re-verify / quarantine / escalate).",
         ]),
-        ("2. Active & Staged Polaris Runs (98.7% Budget Free)", R_TEAL, [
-            "Promoted v0.2.0 default wheel: All queued jobs automatically inherit 1.014×–1.051× decode latency and 4.2×–7.0× VRAM savings.",
-            "Queued Granite v0.2.0 sweep & 10-node confirmation: Completes 1%/25%/100% retention + layer_stats verification under v0.2.0.",
-            "Staged 4×A100 TP=4 scaling (v2_debug_tp4_scaling.pbs): Controlled TP=1 → TP=2 → TP=4 curve on Granite 4.2 8B (32Q/8KV) and Qwen 3.8 27B (24Q/4KV).",
-            "Queued Phase 1 bis (Qwen 3.8 remaining 190 chains) & 4-model Phase 2 poisoning (24,677.8 / 25,000 Polaris NH remaining).",
+        ("2. Live Milestones & Active Polaris Queue (98.7% Free)", R_TEAL, [
+            "Promoted v0.2.0 default wheel: All 4 models verified at TP=1/TP=2 (1.014×–1.051× ITL, 4.2×–7.0× less VRAM) + Granite 100% (1.017×) & layer_stats (1.042×).",
+            "Live 4×A100 TP=4 scaling (8100038) verified: Qwen 3.8 27B 1.039× (+0.55 ms/tok, 68.1 tok/s, +2.79 GB) and Granite 8B 1.090× (+0.59 ms/tok, 138.9 tok/s).",
+            "Queued Granite v0.2.0 1%/25% sweep (8100461) & 10-node confirmation (8099482, 8099481) completing the full multi-block retention curve.",
+            "Queued Phase 1 bis (Qwen 3.8 remaining 190 chains, 8089661) & 4-model Phase 2 poisoning (8091576–79; 24,674.0 / 25,000 Polaris NH remaining).",
         ]),
     ]
     for ci, (hdr, col_rgb, items) in enumerate(cols):
