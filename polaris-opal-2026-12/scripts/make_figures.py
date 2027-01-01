@@ -179,11 +179,11 @@ def make_fig2():
     gr = D["overhead"]["granite-4.2-8b"]
     sw = D["overhead_v2_granite_sweep"]
     specs = [
-        ("D_top1", "1%\nRetention\n(1.018×)"),
-        ("D", "10%\nDefault\n(1.020×)"),
+        ("D_top1", "1%\nRetention\n(1.016×)"),
+        ("D", "10%\nDefault\n(1.019×)"),
         ("D_top25", "25%\nRetention\n(1.020×)"),
-        ("D_top100", "100%\nRetention\n(1.017×)"),
-        ("D_layer_stats", "10% +\nLayer Diag.\n(1.042×)"),
+        ("D_top100", "100%\nRetention\n(1.019×)"),
+        ("D_layer_stats", "10% +\nLayer Diag.\n(1.036×)"),
     ]
 
     x = np.arange(len(specs))
@@ -225,7 +225,7 @@ def make_fig2():
     ax1r.set_ylabel("v0.2.0 Extra GPU Memory (+GB)", color="#7C4408")
     ax1r.tick_params(axis="y", labelcolor="#7C4408")
 
-    ax1.annotate("85× storage scaling (100% → 1%)\nat flat 1.017×–1.020× decode ITL",
+    ax1.annotate("87× storage scaling (100% → 1%)\nat flat 1.016×–1.020× decode ITL",
                  xy=(0 - w / 2, 6.2), xytext=(-0.25, 540),
                  fontsize=7.6, fontweight="bold", color=C_INK,
                  arrowprops=dict(arrowstyle="->", color=C_INK, lw=0.9, connectionstyle="arc3,rad=0.18"),

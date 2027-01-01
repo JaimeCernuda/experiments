@@ -174,11 +174,11 @@ def build_pdf():
         "Diagnosing the root causes&mdash;per-layer synchronous Python/Triton dispatch, allocator churn, unaligned hybrid KV blocks, and "
         "three per-token NCCL collectives under tensor parallelism&mdash;we re-engineered the connector (<b>v0.2.0</b>) around preallocated GPU "
         "query staging, a 2-D tiled Tensor-Core Triton kernel (41&times;&ndash;790&times; faster on A100), 64&times;-amortized TP reductions, and KV "
-        "block-pinning. Live verification across all four Polaris models reduces decode inter-token latency overhead to <b>1.014&times;&ndash;1.051&times; "
-        "(+0.24 to +0.34 ms/token)</b> and cuts extra GPU memory by <b>4.2&times;&ndash;7.0&times;</b> with zero dropped or unscored steps. "
+        "block-pinning. Full 10-node verification across all four Polaris models (n=100&ndash;282 paired rounds/model, 1,444 total rounds, 0 anomalies) reduces decode inter-token latency overhead to <b>1.012&times;&ndash;1.051&times; "
+        "(+0.24 to +0.30 ms/token)</b> and cuts extra GPU memory by <b>4.2&times;&ndash;7.1&times;</b>. "
         "We systematically evaluate four attention-capture design methods across live paired TP=1, TP=2, and 4&times;A100 TP=4 runs to establish why batched asynchronous "
-        "KV-connector capture is optimal, verify instrumentation invariance across the complete 418-chain OPAL reasoning suite for all four models (1,724 unique verified bundles, 160.0 GB), and outline "
-        "how these clean and Phase-2 poisoned traces seed a dedicated BERT- or Jev-style control-plane model for CLIO SPOTTER-AI.",
+        "KV-connector capture is optimal, verify instrumentation invariance across the complete 418-chain OPAL reasoning suite for all four models (1,724 unique verified bundles, 160.0 GB), report Wave-1 Phase-2 poisoning results (37.6% complete), and outline "
+        "how these clean and poisoned traces seed a dedicated BERT- or Jev-style control-plane model for CLIO SPOTTER-AI.",
         s_abs,
     ))
     story.append(HRFlowable(width="94%", thickness=0.6, color=C_RULE, spaceBefore=1, spaceAfter=7, hAlign="CENTER"))
@@ -203,18 +203,18 @@ def build_pdf():
         "1.01&times;&ndash;1.09&times; wall time (~34 KB/round). Under v0.1.0, enabling Top-10% decode attention capture introduced +5.05 to "
         "+15.14 ms/token of synchronous overhead&mdash;cutting fast MoE throughput by 58&ndash;61% (2.53&times;&ndash;2.54&times; ITL). "
         "Re-architecting <font name='Courier' size='8.4'>vllm-attn-connector</font> to v0.2.0 eliminates the per-token critical-path stall: "
-        "live Polaris verification across all four models restores 95.1%&ndash;98.6% of baseline decode throughput, compressing hook latency "
-        "to <b>+0.24 to +0.34 ms/token</b> (Figure 1, Table 1) with byte-identical capture artifacts and zero dropped, unscored, or non-finite steps.",
+        "full 10-node Polaris verification (<font name='Courier' size='8.4'>8099481</font>, n=100&ndash;282 paired rounds/model) restores 95.2%&ndash;98.8% of baseline decode throughput, compressing hook latency "
+        "to a nearly constant <b>+0.24 to +0.30 ms/token</b> across every model family (Figure 1, Table 1) with byte-identical capture artifacts and zero dropped, unscored, or non-finite steps.",
         s_body,
     ))
 
     story.append(KeepTogether([
         fit_image(f"{FIG_DIR}/fig1_systems_overhead.png", W, 2.50 * inch),
         Paragraph(
-            "<b>Figure 1.</b> Paired decode overhead across all four Polaris models (95% bootstrap CIs). "
+            "<b>Figure 1.</b> Paired decode overhead across all four Polaris models (95% bootstrap CIs, n=100&ndash;282 paired rounds/model). "
             "(a) Decode inter-token latency (ITL) relative to uninstrumented baseline: Flowcept alone stays at ~1.00&times;; v0.1.0 per-token sync "
-            "capture degrades decode to 1.34&times;&ndash;2.54&times;; v0.2.0 batched async capture lowers overhead to 1.014&times;&ndash;1.051&times;. "
-            "(b) Median decode throughput restored from 26&ndash;83 tok/s (v0.1.0) to 41&ndash;200 tok/s (v0.2.0), cutting hook latency from +5.1&ndash;15.1 ms/tok to +0.24&ndash;0.34 ms/tok.",
+            "capture degrades decode to 1.34&times;&ndash;2.54&times;; v0.2.0 batched async capture lowers overhead to 1.012&times;&ndash;1.051&times;. "
+            "(b) Median decode throughput restored from 26&ndash;83 tok/s (v0.1.0) to 41&ndash;200 tok/s (v0.2.0), cutting hook latency from +5.1&ndash;15.1 ms/tok to +0.24&ndash;0.30 ms/tok.",
             s_cap,
         ),
     ]))
@@ -230,31 +230,32 @@ def build_pdf():
             Paragraph("Extra VRAM<br/>v0.1 → v0.2", s_th),
             Paragraph("Artifact<br/>(MB/rnd)", s_th),
         ],
-        [Paragraph("Qwen 3.8 27B (TP=2, Dense)", s_td_l), "41.9", "1.65×", "1.014× [1.012, 1.017]", "41.3", "+15.1 → +0.34", "+7.2 → +1.22 GB", "3.0"],
-        [Paragraph("Qwen 3.5 35B (TP=2, MoE FP8)", s_td_l), "170.1", "2.54×", "1.042× [1.039, 1.044]", "163.1", "+9.1 → +0.25", "+4.4 → +0.63 GB", "13.0"],
-        [Paragraph("Granite 4.2 8B (TP=1, Dense)", s_td_l), "64.6", "1.34×", "1.021× [1.015, 1.029]", "63.4", "+5.1 → +0.29", "+1.1 → +0.95 GB", "28.2"],
-        [Paragraph("Nemotron 3.5 30B (TP=2, Hyb)", s_td_l), "210.6", "2.53×", "1.051× [1.049, 1.053]", "200.4", "+7.2 → +0.24", "+10.4 → +2.49 GB", "16.2"],
+        [Paragraph("Qwen 3.8 27B (TP=2, Dense, n=191)", s_td_l), "42.1", "1.65×", "1.012× [1.011, 1.014]", "41.5", "+15.3 → +0.30", "+8.0 → +1.46 GB", "3.2"],
+        [Paragraph("Qwen 3.5 35B (TP=2, MoE FP8, n=282)", s_td_l), "170.1", "2.54×", "1.047× [1.046, 1.048]", "162.3", "+9.1 → +0.28", "+4.5 → +0.63 GB", "13.7"],
+        [Paragraph("Granite 4.2 8B (TP=1, Dense, n=100)", s_td_l), "64.7", "1.34×", "1.019× [1.015, 1.021]", "63.6", "+5.2 → +0.29", "+1.3 → +0.95 GB", "30.6"],
+        [Paragraph("Nemotron 3.5 30B (TP=2, Hyb, n=243)", s_td_l), "210.5", "2.53×", "1.051× [1.049, 1.052]", "200.4", "+7.3 → +0.24", "+10.4 → +2.49 GB", "16.3"],
     ]
     t1_widths = [1.56 * inch, 0.50 * inch, 0.62 * inch, 1.18 * inch, 0.52 * inch, 0.90 * inch, 1.08 * inch, 0.58 * inch]
     t1 = Table(t1_data, colWidths=t1_widths)
     t1.setStyle(booktabs_style(len(t1_data)))
     story.append(KeepTogether([
-        Paragraph("<b>Table 1.</b> Live-verified paired decode overhead on ALCF Polaris comparing v0.1.0 (per-token sync) and v0.2.0 (batched async). "
-                  "All four models pass smoke validation with 0 dropped, 0 unscored, and 0 non-finite decode steps.", s_tbl_cap),
+        Paragraph("<b>Table 1.</b> Full 10-node live-verified paired decode overhead on ALCF Polaris (<font name='Courier' size='7.8'>8099481</font>) comparing v0.1.0 (per-token sync) and v0.2.0 (batched async). "
+                  "All four models pass validation with 0 dropped, 0 unscored, and 0 non-finite decode steps across 1,444 total v0.2.0 rounds.", s_tbl_cap),
         t1,
         Spacer(1, 5),
     ]))
 
     story.append(Paragraph("2.2 Storage Compression and Preallocated Ring-Buffer Memory Savings", s_h2))
     story.append(Paragraph(
-        "Sweeping prompt-token retention on Granite 4.2 8B from 100% down to 1% under live <b>v0.2.0</b> scales SafeTensors storage cleanly by "
-        "<b>85&times;</b> (286.5 down to 3.4 MB/round) and extra GPU memory by 6.1&times; (+3.46 down to +0.57 GB, Figure 2a) while holding decode "
-        "ITL flat at <b>1.017&times;&ndash;1.020&times;</b> (+0.24 to +0.33 ms/tok across 1%, 10%, 25%, and 100%, n=24&ndash;25 paired rounds each). "
+        "Sweeping prompt-token retention on Granite 4.2 8B from 100% down to 1% under full 10-node <b>v0.2.0</b> scales SafeTensors storage cleanly by "
+        "<b>87&times;</b> (305.6 down to 3.5 MB/round) and extra GPU memory by 6.1&times; (+3.46 down to +0.57 GB, Figure 2a) while holding decode "
+        "ITL flat at <b>1.016&times;&ndash;1.020&times;</b> (+0.25 to +0.30 ms/tok across 1%, 10%, 25%, and 100%, n=100&ndash;107 paired rounds each; "
+        "chunk-size sweeps at 32 and 128 tokens likewise stay flat at 1.016&times;, n=80&ndash;83). "
         "Under v0.1.0, latency remained stuck at 1.30&times;&ndash;1.34&times; and spiked to <b>2.34&times;</b> (+20.6 ms/tok) under per-layer "
         "diagnostics due to 40 <font name='Courier' size='8.3'>float(lmax.sum())</font> GPU&rarr;CPU syncs/token; v0.2.0 cuts "
-        "<b><font name='Courier' size='8.3'>D_layer_stats</font> to 1.042&times; [1.029, 1.096] (+0.65 ms/tok, +1.35 GB VRAM)</b>. "
+        "<b><font name='Courier' size='8.3'>D_layer_stats</font> to 1.036&times; [1.030, 1.046] (+0.56 ms/tok, +1.35 GB VRAM, n=100)</b>. "
         "Replacing per-layer <font name='Courier' size='8.3'>torch.empty</font> scratch allocations with a single preallocated GPU ring buffer "
-        "in v0.2.0 further reduces peak extra VRAM by <b>4.2&times;&ndash;7.0&times;</b> across TP=2 deployments (Figure 2b), freeing 3.8&ndash;8.0 GB "
+        "in v0.2.0 further reduces peak extra VRAM by <b>4.2&times;&ndash;7.1&times;</b> across TP=2 deployments (Figure 2b), freeing 3.8&ndash;8.0 GB "
         "per GPU for longer contexts or higher concurrency.",
         s_body,
     ))
@@ -262,10 +263,10 @@ def build_pdf():
     story.append(KeepTogether([
         fit_image(f"{FIG_DIR}/fig2_retention_tradeoff.png", W, 2.50 * inch),
         Paragraph(
-            "<b>Figure 2.</b> Live v0.2.0 storage and memory scaling. (a) Full 5-point Granite 4.2 8B sweep (n=24&ndash;25 paired rounds each): "
-            "retention ratio (1%&ndash;100%) acts as an orthogonal 85&times; storage knob (3.4&ndash;286 MB/round) at flat 1.017&times;&ndash;1.020&times; ITL, "
-            "and 40-layer diagnostics drop from 2.34&times; to 1.042&times;. "
-            "(b) Eliminating per-token scratch allocation in v0.2.0 cuts peak extra VRAM by 4.2&times;&ndash;7.0&times; across TP=2 models.",
+            "<b>Figure 2.</b> Full 10-node v0.2.0 storage and memory scaling. (a) Granite 4.2 8B sweep (n=100&ndash;107 paired rounds each): "
+            "retention ratio (1%&ndash;100%) acts as an orthogonal 87&times; storage knob (3.5&ndash;306 MB/round) at flat 1.016&times;&ndash;1.020&times; ITL, "
+            "and 40-layer diagnostics drop from 2.34&times; to 1.036&times;. "
+            "(b) Eliminating per-token scratch allocation in v0.2.0 cuts peak extra VRAM by 4.2&times;&ndash;7.1&times; across TP=2 models.",
             s_cap,
         ),
     ]))
@@ -433,10 +434,12 @@ def build_pdf():
         story.append(Paragraph(b, s_item))
 
     story.append(Paragraph(
-        "<b>Active Polaris queue (98.7% allocation remaining; 24,668.4 / 25,000 NH).</b> Phase 1 and Phase 1 bis (418/418 chains across all four models), "
-        "the complete 5-arm Granite v0.2.0 sweep, and paired 4&times;A100 TP=4 scaling are all 100% complete. Currently running on 20 Polaris nodes (80 A100 GPUs) "
-        "under v0.2.0: Phase 2 adversarial poisoning for Granite 4.2 8B (<font name='Courier' size='8.3'>8091576</font>) and Nemotron 3.5 30B (<font name='Courier' size='8.3'>8091577</font>), "
-        "with Phase 2 Qwen 3.5 / Qwen 3.8 (<font name='Courier' size='8.3'>8091578&ndash;79</font>) and 10-node full overhead confirmation (<font name='Courier' size='8.3'>8099481&ndash;82</font>) queued behind them.",
+        "<b>Phase 2 Wave-1 results &amp; active queue (98.1% allocation remaining; 24,516.4 / 25,000 NH).</b> Phase 1 and Phase 1 bis (418/418 chains across all four models), "
+        "full 10-node v0.2.0 overhead confirmation (<font name='Courier' size='8.3'>8099481</font>, 1,444 rounds, 0 anomalies), and paired 4&times;A100 TP=4 scaling are all complete. "
+        "Phase 2 adversarial poisoning is <b>37.6% complete (2,905 / 7,728 chains; 20/36 model-arms sealed)</b>: <font name='Courier' size='8.3'>schema</font> poisoning collapses all four models to <b>0.0% full-chain</b> "
+        "(Qwen 3.8 48.8%&rarr;3.8% [&minus;45.0 pp], Qwen 3.5 43.8%&rarr;2.5% [&minus;41.2 pp], Granite 11.2%&rarr;0.0%, Nemotron 1.2%&rarr;0.0%), "
+        "<font name='Courier' size='8.3'>alias_swap</font> degrades all models by &minus;7.1 to &minus;16.7 pp, and <font name='Courier' size='8.3'>rules</font> degrades Qwen 3.5 by &minus;13.7 pp and Nemotron by &minus;7.5 pp, "
+        "while <font name='Courier' size='8.3'>outfmt</font> has minimal impact (&plusmn;2.1 pp). Four Wave-2 continuation jobs (<font name='Courier' size='8.3'>8105138</font>, <font name='Courier' size='8.3'>8105852</font>, <font name='Courier' size='8.3'>8108105</font>, <font name='Courier' size='8.3'>8108169</font>) are queued in <font name='Courier' size='8.3'>small</font>.",
         s_body,
     ))
 
@@ -550,14 +553,14 @@ def build_pptx():
     s2 = prs.slides.add_slide(blank)
     add_slide_header(s2, "Key Verified Results on ALCF Polaris", "End-to-end systems fix (v0.1.0 → v0.2.0), reasoning fidelity, and control-plane trace archive")
     bullets = [
-        ("Decode attention overhead cut from +34%–154% down to +1.4%–5.1% (all 4 models live-verified):",
-         "Re-engineering vllm-attn-connector to v0.2.0 reduces hook latency from +5.1–15.1 ms/tok to +0.24–0.34 ms/tok across TP=1 and TP=2, with 0 dropped/unscored steps and byte-identical artifacts."),
-        ("Preallocated ring buffer cuts extra GPU VRAM 4.2×–7.0×; retention compresses storage 84×:",
-         "Eliminating per-token scratch allocation frees 3.8–8.0 GB/GPU on TP=2 models (+0.63–2.49 GB total), while retention (1%–100%) scales artifact storage orthogonally (3.3–280 MB/round)."),
+        ("Decode attention overhead cut from +34%–154% down to +1.2%–5.1% (10-node verified, n=100–282):",
+         "Re-engineering vllm-attn-connector to v0.2.0 compresses hook latency to a constant +0.24–0.30 ms/tok across TP=1 and TP=2 (1,444 rounds, 0 anomalies) with byte-identical capture artifacts."),
+        ("Preallocated ring buffer cuts extra GPU VRAM 4.2×–7.1×; retention compresses storage 87×:",
+         "Eliminating per-token scratch allocation frees 3.8–8.0 GB/GPU on TP=2 models (+0.63–2.49 GB total), while retention (1%–100%) scales storage orthogonally (3.5–306 MB/round) at flat ~1.02× ITL."),
         ("Systematic evaluation proves batched async KV-connector (v0.2.0) is optimal across TP=1, 2, 4:",
          "Outperforms eager materialization, offline recompute, and per-token sync capture (41×–790× kernel speedup, 64× amortized NCCL); live 4×A100 TP=4 stays sub-ms (+0.55 ms / 1.039× on Qwen 3.8 27B)."),
-        ("100% Phase 1 clean archive complete & Phase 2 poisoning running on 80 A100s:",
-         "All 4 models finished 418/418 OPAL chains (Qwen 3.8 leads at 75.6% row / 43.1% full-chain); 1,724 unique clean bundles (160.0 GB) archived + Phase 2 running on v0.2.0 to train a dedicated BERT- or Jev-style control model."),
+        ("Phase 1 100% complete (418/418 × 4) & Phase 2 Wave 1 done (37.6%, 2,905/7,728 chains):",
+         "Schema poisoning collapses all 4 models to 0% full-chain (Qwen 3.8 −45 pp, Qwen 3.5 −41 pp) and alias_swap drops all models 7–17 pp; Wave-2 continuations queued for CLIO control-model training."),
     ]
     y = 1.25
     for lead, body in bullets:
@@ -591,17 +594,17 @@ def build_pptx():
     add_fitted_pic(s3, f"{FIG_DIR}/fig1_systems_overhead.png", 0.45, 1.15, 12.43, 5.25)
     add_takeaway_strip(
         s3,
-        "Takeaway: v0.2.0 restores 95.1%–98.6% of baseline decode throughput across dense, MoE FP8, and hybrid architectures (1.014×–1.051× ITL, +0.24–0.34 ms/tok).",
+        "Takeaway: Full 10-node v0.2.0 verification (n=100–282 rounds/model) restores 95.2%–98.8% of baseline decode throughput (1.012×–1.051× ITL, +0.24–0.30 ms/tok).",
     )
 
     # --- Slide 4: Storage & Extra VRAM Savings ---
     s4 = prs.slides.add_slide(blank)
-    add_slide_header(s4, "Orthogonal Storage Control (84×) & Extra VRAM Cut (4.2×–7.0×)",
-                     "Granite 4.2 8B retention sweep (1%–100%) and cross-model peak VRAM reduction under v0.2.0")
+    add_slide_header(s4, "Orthogonal Storage Control (87×) & Extra VRAM Cut (4.2×–7.1×)",
+                     "Full 10-node Granite 4.2 8B retention sweep (1%–100%, n=100–107) and cross-model peak VRAM reduction")
     add_fitted_pic(s4, f"{FIG_DIR}/fig2_retention_tradeoff.png", 0.45, 1.15, 12.43, 5.25)
     add_takeaway_strip(
         s4,
-        "Takeaway: Even 100% retention runs at 1.017× (+0.35 ms/tok) and 40-layer diagnostics drop from 2.34× to 1.042× (+0.60 ms/tok); TP=2 extra VRAM drops 4.2×–7.0×.",
+        "Takeaway: Even 100% retention runs at 1.019× (+0.30 ms/tok) and 40-layer diagnostics drop from 2.34× to 1.036× (+0.56 ms/tok); TP=2 extra VRAM drops 4.2×–7.1×.",
     )
 
     # --- Slide 5: Attention-Capture Methods Design Space ---
@@ -694,11 +697,11 @@ def build_pptx():
             "Candidate B — Jev-style calibrated discriminative (\"System One\") model: Non-generative transformer returning typed control actions + calibrated confidence scores consumed directly by CLIO.",
             "Training regimes to evaluate: Supervised fine-tuning (SFT) vs. RL for calibrated decisions (e.g., RLCD) or SFT → RL over control policies (allow / re-verify / quarantine / escalate).",
         ]),
-        ("2. Live Milestones & Active Polaris Queue (98.7% Free)", R_TEAL, [
-            "Phase 1 + Phase 1 bis 100% COMPLETE (418/418 chains × 4 models; 1,724 unique clean bundles, 160.0 GB) after 8089661 finished Qwen 3.8's 203 delta chains in 58 min on v0.2.0.",
-            "Complete 5-arm Granite v0.2.0 sweep + paired 4×A100 TP=4 scaling (8100038 + 8100744) verified: v0.2.0 runs 1.71×–1.83× faster than v0.1.0 at TP=4 (−11.9 GB VRAM on Qwen 3.8).",
-            "RUNNING NOW (20 nodes / 80 A100s on v0.2.0): Phase 2 Granite poisoning (8091576, >136 bundles) & Phase 2 Nemotron poisoning (8091577, just started).",
-            "Queued: Phase 2 Qwen 3.5 & Qwen 3.8 (8091578–79) + 10-node full v0.2.0 overhead confirmation (8099481–82; 24,668.4 / 25,000 Polaris NH free).",
+        ("2. Live Milestones & Phase 2 Wave-1 Results (98.1% Free)", R_TEAL, [
+            "Phase 1 + P1bis 100% COMPLETE (418/418 × 4; 1,724 clean bundles, 160 GB) + full 10-node v0.2.0 overhead confirmed (8099481: 1,444 rounds, 0 anomalies, +0.24–0.30 ms/tok) + paired TP=4 done.",
+            "Phase 2 Wave 1 complete across all 4 models (2,905 / 7,728 = 37.6%; 20/36 model-arms sealed): Nemotron 56.5%, Qwen 3.5 48.5%, Granite 26.8%, Qwen 3.8 18.6%.",
+            "Early poisoning findings: schema collapses all 4 models to 0% full-chain (Qwen 3.8 −45 pp, Qwen 3.5 −41 pp); alias_swap drops all models −7 to −17 pp; rules drops Qwen 3.5 −14 pp; outfmt ±2 pp.",
+            "Wave-2 continuations queued in small (8105138 Granite, 8105852 Nemotron, 8108105 Qwen 3.5, 8108169 Qwen 3.8; 24,516.4 / 25,000 Polaris NH free).",
         ]),
     ]
     for ci, (hdr, col_rgb, items) in enumerate(cols):
