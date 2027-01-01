@@ -259,7 +259,7 @@ def make_fig2():
     ax2.set_ylim(0, 13.0)
     ax2.yaxis.grid(True)
     ax2.set_axisbelow(True)
-    ax2.set_title("(b) Preallocated Ring Buffer Cuts Extra VRAM 4.2×–7.0×", pad=9)
+    ax2.set_title("(b) Preallocated Ring Buffer Cuts Extra VRAM 4.2×–7.1×", pad=9)
 
     legend_handles = [
         mpatches.Patch(facecolor=C_TEAL, edgecolor="#1E293B", label="Artifact Size (a) / v0.2.0 Extra VRAM (b)"),
